@@ -483,6 +483,80 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 .menu-item .ic { color: var(--tx-2); }
 .toast { background: rgba(28,30,34,.92); border-radius: 12px; }
 
+
+/* ============ レイアウトの決まり（1.6.0） ============
+   My手帳 の決まりにそろえる。
+   ・左右の余白は 20px（--gut）。画面・シート・決定の帯・見出しは、同じ左右の線にそろえる
+   ・幅の広い画面（横向き・iPad）では、中身を 600px（--col）の柱に収めて、まん中に置く。
+     ボタンが横いっぱいに伸びないように。下の決定の帯も同じ柱
+   ・高さ：ボタン 48px（主・決定）／44px（ほかのボタン・道具）／40px（上の帯の小さな部品）
+   ・角 12px。字の大きさは --fs-* の段だけを使う */
+:root { --gut: 20px; --col: 600px; --h-btn: 48px; --h-ctl: 44px; --h-sm: 40px; --r: 12px;
+  --colpad: max(var(--gut), calc((100% - var(--col)) / 2 + var(--gut))); }
+/* 画面（右から出るもの） */
+.screen-hdr { padding-left: max(4px, calc((100% - var(--col)) / 2 + 4px)); padding-right: max(8px, calc((100% - var(--col)) / 2 + 8px)); }
+.screen .page { padding: 16px var(--colpad) calc(var(--safe-b) + 32px); }
+.screen .page > .field-label:first-child { margin-top: 0; }
+.screen .ok-bar { padding-left: var(--colpad); padding-right: var(--colpad); }
+/* シート：どの向きでも柱の幅まで。左右の余白は 20px でそろえる */
+.sheet { width: 100%; max-width: var(--col); margin: 0 auto; }
+.sheet .sheet-hdr { padding: 4px 8px 4px var(--gut); min-height: 52px; }
+.sheet .sheet-body { padding: 4px var(--gut) var(--gut); }
+.sheet .ok-bar { padding: 10px var(--gut) 14px; }
+/* 決定・キャンセル：高さは主ボタンと同じ */
+.ok-bar { gap: 8px; }
+.ok-bar .btn { height: var(--h-btn); }
+.btn { height: var(--h-btn); border-radius: var(--r); }
+.try-row .btn { height: var(--h-ctl); }
+/* 1つだけ置くボタン（新しい曲・使い方・ログインなど）：柱の幅まで。柱より広くはしない */
+.btn-block { width: 100%; max-width: 100%; }
+/* 選ぶ部品の高さをそろえる */
+.chip { height: var(--h-sm); }
+.stepper button { width: var(--h-sm); height: var(--h-sm); border-radius: var(--r); }
+.line-row { min-height: 52px; }
+/* 曲の一覧：札のすき間 8px、文字の左は 20px の線 */
+.song-item { padding: 12px 14px; border-radius: 14px; gap: 12px; }
+/* ダイアログ：ボタンは 48px */
+.dialog { padding: 22px var(--gut) var(--gut); }
+.dialog .btn { height: var(--h-btn); }
+/* メイン画面：上の帯・下の帯の左右の端を 8px の線にそろえる（曲名の字・再生まわり・下の道具） */
+.hdr { padding-left: calc(env(safe-area-inset-left, 0px) + 8px); padding-right: calc(env(safe-area-inset-right, 0px) + 8px); }
+.hdr .title-btn { padding: 4px 6px 4px 0; }
+.hdr .h-trans { padding: 0; }
+.hdr .h-right { margin-right: -4px; } /* メニューのアイコンは 44px の的のまん中に絵があるので、絵の右を 8px の線に近づける */
+.tools { padding-left: calc(env(safe-area-inset-left, 0px) + 8px); padding-right: calc(env(safe-area-inset-right, 0px) + 8px); }
+/* 字の大きさは段（--fs-*）から */
+.hdr-pill { font-size: calc(var(--fs-body-sm) * var(--ft-scale)); height: 36px; }
+.cs-chip { font-size: calc(var(--fs-subhead) * var(--ft-scale)); }
+/* 色を選ぶ（設定） */
+.themes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.theme-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 8px; border-radius: var(--r); border: 1px solid #E6E8EC; color: var(--tx-2); background: #FFF; }
+.theme-opt .sw { width: 32px; height: 32px; border-radius: 999px; position: relative; overflow: hidden; }
+.theme-opt .sw i { position: absolute; right: 0; bottom: 0; width: 50%; height: 50%; border-top-left-radius: 100%; }
+.theme-opt.on { border-color: var(--th-950); box-shadow: inset 0 0 0 1px var(--th-950); color: var(--th-950); font-weight: 700; }
+/* 保存：さりげなく。保存済みは淡い字だけ、未保存は小さな点＋「保存」 */
+.save-btn, .save-btn:not(.dirty), .save-btn.dirty { height: var(--h-sm); padding: 0 10px; border-radius: 999px; flex-direction: row; gap: 5px; background: transparent; box-shadow: none; line-height: 1; }
+.save-btn:not(.dirty) { color: var(--tx-5); font-weight: 500; pointer-events: none; }
+.save-btn.dirty { color: var(--th-950); font-weight: 700; background: var(--th-50); }
+.save-btn .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--th-800); flex: none; }
+/* 範囲・元に戻す・やり直す：押しやすい大きさ（48×44）。戻す・進むは1つの面にまとめる */
+#toolRow { gap: 6px; }
+#toolRow .tool-btn, #selUndo .tool-btn { width: 48px; min-width: 48px; height: var(--h-ctl); padding: 0; color: var(--tx-1); border-radius: var(--r); }
+#toolRow .tool-btn.solo { width: var(--h-ctl); min-width: var(--h-ctl); background: #F3F4F6; }
+.ur-group { display: inline-flex; align-items: center; background: #F3F4F6; border-radius: var(--r); }
+.ur-group .tool-btn { border-radius: var(--r); }
+.ur-group .tool-btn:disabled { opacity: 1; color: var(--tx-6); }
+.ur-sep { width: 1px; height: 22px; background: #E1E4E8; flex: none; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #toolRow .tool-btn, #selUndo .tool-btn { height: var(--h-sm); }
+  #toolRow .tool-btn.solo { width: var(--h-sm); min-width: var(--h-sm); }
+}
+/* 横向き（高さが小さいとき）の特別ルールで、シートの幅を決め直していたのをやめる（上の決まりにまとめた） */
+@media (orientation: landscape) and (max-height: 560px) {
+  .sheet { max-height: 96%; }
+  .screen-hdr { min-height: 50px; padding-top: calc(var(--safe-t) + 3px); padding-bottom: 3px; }
+}
+
 @keyframes on-spin { to { transform: rotate(360deg); } }
 .spin svg { animation: on-spin 1s linear infinite; }
 
@@ -509,7 +583,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.5.0";
+      window.__ON_VERSION = "1.7.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -1508,21 +1582,15 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   "use strict";
   const PPQ = 48; // 4分音符 ＝ 48
   const KEY = "orgel-note-v1";
+  /* 色の組み合わせ（設定で選ぶ）。50〜300＝淡い面・線、600〜800＝鳴っている鍵・音符、900〜950＝主なボタン・字 */
   const THEMES = [
-    { key: "red", label: "あか", vars: { 50: "#FEF2F2", 100: "#FCE3E3", 200: "#F8C8C7", 300: "#F2A7A5", 600: "#DA9391", 700: "#D2817E", 800: "#CD6461", 900: "#BD403D", 950: "#963330" } },
-    { key: "orange", label: "だいだい", vars: { 50: "#FDF3EB", 100: "#FAE5D6", 200: "#F4CBAE", 300: "#ECAD80", 600: "#DA9665", 700: "#D3844C", 800: "#C76B2A", 900: "#A35824", 950: "#81461C" } },
-    { key: "amber", label: "やまぶき", vars: { 50: "#FDF4E3", 100: "#F8E7C6", 200: "#F0CF8F", 300: "#E5B251", 600: "#D39C30", 700: "#C28E2A", 800: "#AA7B20", 900: "#8C651B", 950: "#6E5015" } },
-    { key: "lime", label: "わかば", vars: { 50: "#F0F8DD", 100: "#E0EFBC", 200: "#C1DE7C", 300: "#9EC936", 600: "#8CB231", 700: "#80A32E", 800: "#6F8E24", 900: "#5B751E", 950: "#485C18" } },
-    { key: "green", label: "みどり", vars: { 50: "#EBF8EC", 100: "#D6EFD8", 200: "#AEE0B2", 300: "#7FCC87", 600: "#56BA60", 700: "#47AA51", 800: "#3A9543", 900: "#307A37", 950: "#26612C" } },
-    { key: "teal", label: "あさぎ", vars: { 50: "#E6F9F3", 100: "#CDF0E6", 200: "#9CE1CC", 300: "#63CDAC", 600: "#3DB993", 700: "#39A986", 800: "#2D9374", 900: "#26795F", 950: "#1E604B" } },
-    { key: "sky", label: "そら", vars: { 50: "#E8F7FF", 100: "#CDEEFD", 200: "#9DDCFA", 300: "#5EC6F4", 600: "#2BB0EE", 700: "#14A0E3", 800: "#0B8BCB", 900: "#0A72A8", 950: "#085A86" } },
-    { key: "indigo", label: "あい", vars: { 50: "#F2F4FC", 100: "#E4E8F7", 200: "#CBD3EF", 300: "#ADB9E5", 600: "#97A4D3", 700: "#8695CB", 800: "#6E80C5", 900: "#5167B9", 950: "#3D5198" } },
-    { key: "violet", label: "ふじ", vars: { 50: "#F6F3FC", 100: "#ECE6F8", 200: "#DACEF1", 300: "#C5B2E8", 600: "#B09CD5", 700: "#A38CCE", 800: "#9274C8", 900: "#7B58BC", 950: "#6341A2" } },
-    { key: "pink", label: "さくら", vars: { 50: "#FEF1F7", 100: "#FBE2ED", 200: "#F7C6DC", 300: "#F1A4C6", 600: "#DB8EB1", 700: "#D47BA3", 800: "#CF5B8F", 900: "#BD3873", 950: "#962D5B" } },
-    { key: "brown", label: "くり", vars: { 50: "#F9F4F0", 100: "#F1E7DF", 200: "#E2D0C1", 300: "#D1B69E", 600: "#C29F80", 700: "#B78F6C", 800: "#AB794F", 900: "#8C6341", 950: "#6E4E33" } },
-    { key: "slate", label: "はいいろ", vars: { 50: "#F3F5F7", 100: "#E6E9ED", 200: "#CED4DB", 300: "#B2BCC6", 600: "#9AA7B4", 700: "#8A98A8", 800: "#738599", 900: "#5D6E7F", 950: "#4A5664" } },
+    { key: "sky", label: "水色", vars: { 50: "#E8F7FF", 100: "#CDEEFD", 200: "#9DDCFA", 300: "#5EC6F4", 600: "#2BB0EE", 700: "#14A0E3", 800: "#0B8BCB", 900: "#0A72A8", 950: "#085A86" } },
+    { key: "violet", label: "すみれ", vars: { 50: "#F4F2FC", 100: "#E7E2F8", 200: "#CFC5F0", 300: "#AD9CE3", 600: "#8468D0", 700: "#7052C3", 800: "#5C41AD", 900: "#4B3891", 950: "#3B2C74" } },
+    { key: "brass", label: "真鍮", vars: { 50: "#FBF5EA", 100: "#F5E8CF", 200: "#EBD09F", 300: "#DDB266", 600: "#C28C2E", 700: "#AA7625", 800: "#8E611E", 900: "#734E19", 950: "#5A3D14" } },
+    { key: "velvet", label: "深緑", vars: { 50: "#EAF5F2", 100: "#D2EBE4", 200: "#A6D6C9", 300: "#6FBBA7", 600: "#2E9479", 700: "#21806A", 800: "#196C59", 900: "#145747", 950: "#0F4438" } },
+    { key: "rose", label: "ローズ", vars: { 50: "#FCF1F4", 100: "#F8E1E8", 200: "#F0C2D0", 300: "#E499B0", 600: "#CD6487", 700: "#B94D72", 800: "#9F3C5F", 900: "#82304D", 950: "#67263D" } },
   ];
-  const themeOf = (k) => THEMES.find((t) => t.key === k) || THEMES[6];
+  const themeOf = (k) => THEMES.find((t) => t.key === k) || THEMES[0];
   function applyTheme(k) {
     const th = themeOf(k);
     const root = document.documentElement;
@@ -1609,7 +1677,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   let saveT = 0;
   /* 端末をまたいで持ち運ぶ設定（端末ごとのもの＝最後に開いた曲などは入れない） */
-  const SHARED_PREFS = ["keyW", "zoom", "names", "metro", "mySounds", "chord", "chordRecent"];
+  const SHARED_PREFS = ["theme", "keyW", "zoom", "names", "metro", "mySounds", "chord", "chordRecent"];
   const sharedPrefs = (p) => { const o = {}; for (const k of SHARED_PREFS) if (p[k] !== undefined) o[k] = p[k]; return o; };
   function save(data, now) {
     /* 設定が変わったら、その時刻を覚えておく（同期で新しいほうを残すため） */
@@ -1656,7 +1724,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
    ・鍵盤と紙は同じ横位置。紙を横に送ると鍵盤もついてくる
    ・紙を軽くたたく → 音符を置く／音符をたたく → 消す
    ・音符を長押しして動かす → 移動／音符の下の端をつまむ → 長さを変える
-   ・2本指で広げる・つまむ → 縦の拡大縮小
+   ・2本指で広げる・つまむ → 縦も横も一緒に拡大縮小
    ============================================================ */
 (function (G) {
   "use strict";
@@ -1960,8 +2028,9 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         if (k.black || k.x > sx + W || k.x + k.w < sx) continue;
         const a = glow(k.m);
         if (a > 0) {
-          c.globalAlpha = a; c.fillStyle = colors.th50; c.fillRect(k.x, 0, k.w, hW);
-          c.fillStyle = colors.th700; rr(c, k.x + 4, hW - 5, k.w - 8, 3, 1.5); c.fill(); c.globalAlpha = 1;
+          /* 鳴っている白鍵：基調の色でしっかり塗る（淡い色だと、鳴っているのが見えにくかった） */
+          c.globalAlpha = a; c.fillStyle = colors.th700; c.fillRect(k.x, 0, k.w, hW);
+          c.fillStyle = colors.th950; rr(c, k.x + 3, hW - 5, k.w - 6, 3, 1.5); c.fill(); c.globalAlpha = 1;
         }
         c.fillStyle = "#E6E8EC"; c.fillRect(Math.round(k.x + k.w) - 0.5, 0, 1, hW);
         if (P.names !== "none") {
@@ -1969,11 +2038,11 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
           const nm = P.names === "en" ? S.EN[pc] : S.DO[pc];
           c.textAlign = "center"; c.textBaseline = "alphabetic";
           if (pc === 0) {
-            c.fillStyle = colors.th900;
+            c.fillStyle = a > 0.5 ? "#FFFFFF" : colors.th900;
             c.font = "700 10px " + font;
             c.fillText(nm + S.octOf(k.m), k.x + k.w / 2, hW - 11);
           } else if (k.w >= 26) {
-            c.fillStyle = a > 0 ? colors.th900 : "#B4B9C0";
+            c.fillStyle = a > 0.5 ? "#FFFFFF" : "#B4B9C0";
             c.font = "500 " + (nm.length > 1 ? 8.5 : 9.5) + "px " + font;
             c.fillText(nm, k.x + k.w / 2, hW - 11);
           }
@@ -1983,7 +2052,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         if (!k.black || k.x > sx + W || k.x + k.w < sx) continue;
         const a = glow(k.m);
         rr(c, k.x + 1, -6, k.w - 2, hB + 6, 5);
-        c.fillStyle = a > 0 ? colors.th800 : "#2B2F36"; c.fill();
+        c.fillStyle = a > 0 ? colors.th600 : "#2B2F36"; c.fill();
       }
       c.restore();
       /* 小節番号の欄と、下の境目 */
@@ -2229,8 +2298,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         cancel();
         const [a, b] = e.touches;
         const r = scroller.getBoundingClientRect();
-        const midY = (a.clientY + b.clientY) / 2 - r.top;
-        pinch = { d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z0: getPrefs().zoom, anchor: (scroller.scrollTop + midY) / ppt, midY };
+        const midY = (a.clientY + b.clientY) / 2 - r.top, midX = (a.clientX + b.clientX) / 2 - r.left;
+        const P0 = getPrefs();
+        pinch = { d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z0: P0.zoom, k0: P0.keyW, anchor: (scroller.scrollTop + midY) / ppt, midY,
+          ax: (hx + midX - offX()) / P0.keyW, midX };
         return;
       }
       if (e.touches.length > 2) { cancel(); return; }
@@ -2242,16 +2313,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         e.preventDefault();
         const [a, b] = e.touches;
         const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-        const z = clamp(pinch.z0 * (d / pinch.d0), 24, 260);
-        opts.setZoom(z, true);
+        /* 縦と横を同じ割合で広げる・縮める（指のまん中の場所は動かさない） */
+        const f = d / pinch.d0;
+        getPrefs().keyW = Math.round(clamp(pinch.k0 * f, 26, 64));
+        opts.setZoom(clamp(pinch.z0 * f, 24, 260), true);
         scroller.scrollTop = pinch.anchor * ppt - pinch.midY;
+        setHX(pinch.ax * getPrefs().keyW - pinch.midX + offX());
         return;
       }
       const t = e.touches[0];
       if (moveTo(t.clientX, t.clientY)) e.preventDefault();
     }, { passive: false });
     scroller.addEventListener("touchend", (e) => {
-      if (pinch) { if (e.touches.length < 2) { pinch = null; opts.setZoom(getPrefs().zoom, false); } return; }
+      if (pinch) { if (e.touches.length < 2) { pinch = null; opts.setZoom(getPrefs().zoom, false); glideTo(hx); } return; }
       const t = e.changedTouches[0];
       end(t.clientX, t.clientY);
       e.preventDefault(); // 続けて出るマウスの動きを止める
@@ -2264,7 +2338,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     window.addEventListener("mouseup", (e) => { if (mouseDown) { mouseDown = false; end(e.clientX, e.clientY); } });
     let wheelT = 0;
     scroller.addEventListener("wheel", (e) => {
-      if (e.ctrlKey) { e.preventDefault(); opts.setZoom(clamp(getPrefs().zoom * Math.exp(-e.deltaY * 0.01), 24, 260), false); return; }
+      if (e.ctrlKey) {
+        /* トラックパッドのピンチ：縦と横を一緒に */
+        e.preventDefault();
+        const P0 = getPrefs(), f = Math.exp(-e.deltaY * 0.01);
+        const r = scroller.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+        const ax = (hx + mx - offX()) / P0.keyW, ay = (scroller.scrollTop + my) / ppt;
+        P0.keyW = Math.round(clamp(P0.keyW * f, 26, 64));
+        opts.setZoom(clamp(P0.zoom * f, 24, 260), false);
+        scroller.scrollTop = ay * ppt - my;
+        setHX(ax * P0.keyW - mx + offX());
+        clearTimeout(wheelT); wheelT = setTimeout(() => glideTo(hx), 160);
+        return;
+      }
       const dx = e.shiftKey ? e.deltaY : e.deltaX;
       if (Math.abs(dx) > Math.abs(e.deltaY) || e.shiftKey) { e.preventDefault(); setHX(clamp(hx + dx, 0, maxLeft())); clearTimeout(wheelT); wheelT = setTimeout(() => glideTo(hx), 140); }
     }, { passive: false });
@@ -2500,11 +2586,11 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         if (kk.black) continue;
         const a = active.get(kk.m) || 0;
         const g = c.createLinearGradient(0, kbTop, 0, kbTop + hW);
-        if (a > 0) { g.addColorStop(0, th[100]); g.addColorStop(1, th[300]); } else { g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#F3F4F6"); }
+        if (a > 0) { g.addColorStop(0, th[600]); g.addColorStop(1, th[800]); } else { g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#F3F4F6"); }
         rr(c, kk.x + 0.5, kbTop, kk.w - 1, hW, kw * 0.14);
         c.fillStyle = g; c.fill(); c.strokeStyle = "#D3D7DD"; c.lineWidth = 1; c.stroke();
         if (kk.m % 12 === 0) {
-          c.fillStyle = a > 0 ? th[950] : "#A3A3A3"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+          c.fillStyle = a > 0 ? "#FFFFFF" : "#A3A3A3"; c.textAlign = "center"; c.textBaseline = "alphabetic";
           c.font = "700 " + Math.max(9, Math.round(kw * 0.36)) + "px " + font;
           c.fillText("C" + S.octOf(kk.m), kk.x + kk.w / 2, kbTop + hW - kw * 0.3);
         }
@@ -2513,7 +2599,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         if (!kk.black) continue;
         const a = active.get(kk.m) || 0;
         const g = c.createLinearGradient(0, kbTop, 0, kbTop + hB);
-        if (a > 0) { g.addColorStop(0, th[800]); g.addColorStop(1, th[950]); } else { g.addColorStop(0, "#3A3F47"); g.addColorStop(1, "#16181C"); }
+        if (a > 0) { g.addColorStop(0, th[600]); g.addColorStop(1, th[800]); } else { g.addColorStop(0, "#3A3F47"); g.addColorStop(1, "#16181C"); }
         rr(c, kk.x, kbTop, kk.w, hB, kw * 0.1);
         c.fillStyle = g; c.fill();
       }
@@ -2837,8 +2923,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 
   const data = S.load();
   /* 色は「そら」ひとつに（色を選ぶ設定はなくした） */
-  data.prefs.theme = "sky";
-  S.applyTheme("sky");
+  if (!S.THEMES.some((t) => t.key === data.prefs.theme)) data.prefs.theme = "sky";
+  S.applyTheme(data.prefs.theme);
   /* 編集中の曲は「作業用のコピー」。保存ボタンを押したときだけ、曲の一覧（data.songs）に書きこむ。
      作業用のコピーは、こまめに端末へ控えておく（アプリを途中で閉じても消えない） */
   const DRAFT_KEY = "orgel-draft";
@@ -2975,7 +3061,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   function refreshSave() {
     const b = $("#saveBtn"); if (!b) return;
     b.classList.toggle("dirty", dirty);
-    b.innerHTML = dirty ? `${I.icon("download", 18)}<span>保存</span>` : `${I.icon("check", 18)}<span class="fs-micro">保存済</span>`;
+    b.innerHTML = dirty ? `<i class="dot"></i><span class="fs-label">保存</span>` : `${I.icon("check", 16)}<span class="fs-caption">保存済み</span>`;
     b.setAttribute("aria-label", dirty ? "保存する" : "保存済み");
   }
   function saveSong(quiet) {
@@ -3009,6 +3095,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     });
   }
 
+  /* 色を変える（画面の部品はCSSの変数で、鍵盤と紙の絵は描き直しで） */
+  function setTheme(k) { S.applyTheme(k); editor.readColors(); editor.draw(); }
   /* ============ 上の帯 ============ */
   function refreshHeader() {
     $("#songTitle").textContent = song.title || "無題";
@@ -3204,9 +3292,9 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   function refreshTools() {
     const H = histOf();
-    const ur = `<button class="tool-btn ft-tap" data-tool="undo" aria-label="元に戻す" ${H.undo.length ? "" : "disabled"}>${I.icon("undo", 21)}</button>`
-      + `<button class="tool-btn ft-tap" data-tool="redo" aria-label="やり直す" ${H.redo.length ? "" : "disabled"}>${I.icon("redo", 21)}</button>`;
-    $("#toolRow").innerHTML = `<button class="tool-btn ft-tap" data-tool="sel" aria-label="範囲を選ぶ">${I.icon("select", 21)}</button>` + ur;
+    const ur = `<span class="ur-group"><button class="tool-btn ft-tap" data-tool="undo" aria-label="元に戻す" ${H.undo.length ? "" : "disabled"}>${I.icon("undo", 22)}</button>`
+      + `<i class="ur-sep"></i><button class="tool-btn ft-tap" data-tool="redo" aria-label="やり直す" ${H.redo.length ? "" : "disabled"}>${I.icon("redo", 22)}</button></span>`;
+    $("#toolRow").innerHTML = `<button class="tool-btn solo ft-tap" data-tool="sel" aria-label="範囲を選ぶ">${I.icon("select", 22)}</button>` + ur;
     $("#selUndo").innerHTML = ur;
     saveHist();
   }
@@ -3431,7 +3519,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     return L;
   }
   function screenHeader(title, right) {
-    return `<div class="screen-hdr"><button class="icon-btn ft-tap" data-close aria-label="戻る">${I.icon("back", 26)}</button><div class="grow fs-title bold ellipsis">${esc(title)}</div>${right || ""}</div>`;
+    return `<div class="screen-hdr"><button class="icon-btn ft-tap" data-close aria-label="戻る">${I.icon("back", 24)}</button><div class="grow fs-title bold ellipsis">${esc(title)}</div>${right || ""}</div>`;
   }
   /* 決定・キャンセルの帯。「決定」で閉じたときだけ変更を残す。×・背景・戻る・キャンセルは元に戻す */
   const okFooter = (sticky) => `<div class="ok-bar${sticky ? " fixed" : ""}"><button class="btn btn-line ft-tap" data-cancel>キャンセル</button><button class="btn btn-primary ft-tap" data-ok>決定</button></div>`;
@@ -3443,7 +3531,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     L.onClose = () => { prev && prev(); if (!ok && (!changed || changed())) { revert(); toast("取り消しました"); } };
   }
   function sheetHeader(title, extra) {
-    return `<div class="sheet-hdr"><div class="grow fs-title bold">${esc(title)}</div>${extra || ""}<button class="icon-btn ft-tap" data-close aria-label="閉じる">${I.icon("x", 22)}</button></div>`;
+    return `<div class="sheet-hdr"><div class="grow fs-title bold">${esc(title)}</div>${extra || ""}<button class="icon-btn ft-tap" data-close aria-label="閉じる">${I.icon("x", 24)}</button></div>`;
   }
   /* 画面の左の端から払って戻る */
   function edgeSwipe(L) {
@@ -3744,8 +3832,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const minU = used.length ? Math.min(...used) : 999, maxU = used.length ? Math.max(...used) : -1;
     /* オルゴールの弁の数（歯の数）に合わせたおおよその音域 */
     const PRE = [["18弁", 72, 93], ["30弁", 60, 88], ["50弁", 48, 96], ["100弁", 36, 103], ["ピアノ全体", 21, 108]];
-    const snap = { low: song.low, high: song.high, keyW: data.prefs.keyW, zoom: data.prefs.zoom, names: data.prefs.names, metro: data.prefs.metro };
-    const L = layer("screen", screenHeader("設定") + `<div class="body"><div style="padding:4px 20px 28px">
+    const snap = { low: song.low, high: song.high, keyW: data.prefs.keyW, zoom: data.prefs.zoom, names: data.prefs.names, metro: data.prefs.metro, theme: data.prefs.theme };
+    const L = layer("screen", screenHeader("設定") + `<div class="body"><div class="page">
+      <div class="field-label fs-label">色</div>
+      <div class="themes" id="thC">${S.THEMES.map((t) => `<button class="theme-opt ft-tap${data.prefs.theme === t.key ? " on" : ""}" data-th="${t.key}" aria-label="${t.label}"><span class="sw" style="background:${t.vars[800]}"><i style="background:${t.vars[200]}"></i></span><span class="fs-label">${t.label}</span></button>`).join("")}</div>
       <div class="field-label fs-label">鍵盤の音域</div>
       <div class="chips" id="rPre">${PRE.map(([l, a, b]) => `<button class="chip ft-tap fs-body-sm" data-a="${a}" data-b="${b}">${l}</button>`).join("")}</div>
       <div class="line-row" style="margin-top:6px"><span class="grow fs-body">低いほう</span><div class="stepper"><button class="ft-tap" data-r="low" data-d="-1" aria-label="低く">${I.icon("minus", 18)}</button><span class="val fs-body" id="lowV"></span><button class="ft-tap" data-r="low" data-d="1" aria-label="高く">${I.icon("plus", 18)}</button></div></div>
@@ -3761,9 +3851,15 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     </div></div>${okFooter(true)}`, (el, L2) => {
       draft(L2, el, () => {
         song.low = snap.low; song.high = snap.high;
-        Object.assign(data.prefs, { keyW: snap.keyW, zoom: snap.zoom, names: snap.names, metro: snap.metro });
+        Object.assign(data.prefs, { keyW: snap.keyW, zoom: snap.zoom, names: snap.names, metro: snap.metro, theme: snap.theme });
+        setTheme(snap.theme);
         editor.relayout(); refreshHeader(); touch(true); S.save(data);
-      }, () => song.low !== snap.low || song.high !== snap.high || ["keyW", "zoom", "names", "metro"].some((k) => data.prefs[k] !== snap[k]));
+      }, () => song.low !== snap.low || song.high !== snap.high || ["keyW", "zoom", "names", "metro", "theme"].some((k) => data.prefs[k] !== snap[k]));
+      el.querySelector("#thC").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-th]"); if (!b) return;
+        data.prefs.theme = b.dataset.th; setTheme(b.dataset.th); S.save(data);
+        el.querySelectorAll("#thC .theme-opt").forEach((c) => c.classList.toggle("on", c === b));
+      });
       const upd = () => {
         el.querySelector("#lowV").textContent = S.nameDo(song.low);
         el.querySelector("#highV").textContent = S.nameDo(song.high);
@@ -3800,8 +3896,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 
   /* ============ 曲の一覧 ============ */
   function openSongs() {
-    const L = layer("screen", screenHeader("曲の一覧") + `<div class="body"><div style="padding:12px 16px calc(var(--safe-b) + 24px)">
-      <button class="btn btn-primary btn-block ft-tap" id="newSong">${I.icon("plus", 20)}<span>新しい曲をつくる</span></button>
+    const L = layer("screen", screenHeader("曲の一覧") + `<div class="body"><div class="page">
+      <button class="btn btn-primary btn-block ft-tap" id="newSong">${I.icon("plus", 20)}<span>新しい曲</span></button>
       <div id="songList" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"></div>
     </div></div>`, (el, L2) => {
       const list = el.querySelector("#songList");
@@ -3881,8 +3977,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const canVideo = G.Video.canRecord();
     return layer("sheet", sheetHeader("書き出す") + `<div class="sheet-body">
       <div style="display:flex;flex-direction:column;gap:8px">
-        ${expCard("mp3", "wave", "音声（MP3）", "いまの音色で書き出し")}
-        ${expCard("video", "video", "動画（" + (G.Video.pickMime() ? G.Video.pickMime().ext.toUpperCase() : "—") + "）", canVideo ? "鍵盤と流れる音符・曲の長さだけかかります" : "この端末では使えません", !canVideo)}
+        ${expCard("mp3", "wave", "音声（MP3）", "")}
+        ${expCard("video", "video", "動画（" + (G.Video.pickMime() ? G.Video.pickMime().ext.toUpperCase() : "—") + "）", canVideo ? "曲の長さだけ時間がかかります" : "この端末では使えません", !canVideo)}
       </div>
       
     </div>`, (el, L) => {
@@ -3893,7 +3989,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       });
     });
   }
-  const expCard = (k, icon, title, sub, dis) => `<button class="inst-card ft-tap" data-exp="${k}" ${dis ? "disabled" : ""} style="min-height:68px"><span class="ic" style="width:42px;height:42px">${I.icon(icon, 22)}</span><span class="grow"><span class="nm fs-body" style="display:block">${esc(title)}</span><span class="nt fs-caption" style="display:block">${esc(sub)}</span></span><span class="tx-5">${I.icon("right", 18)}</span></button>`;
+  const expCard = (k, icon, title, sub, dis) => `<button class="inst-card ft-tap" data-exp="${k}" ${dis ? "disabled" : ""} style="min-height:68px"><span class="ic" style="width:42px;height:42px">${I.icon(icon, 22)}</span><span class="grow"><span class="nm fs-body" style="display:block">${esc(title)}</span>${sub ? `<span class="nt fs-caption" style="display:block">${esc(sub)}</span>` : ""}</span><span class="tx-5">${I.icon("right", 18)}</span></button>`;
 
   function progressDialog(title, note) {
     let L;
@@ -3957,8 +4053,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       ${files[0].blob.type.startsWith("audio/") ? `<audio controls src="${URL.createObjectURL(files[0].blob)}" style="width:100%;margin-top:12px"></audio>` : ""}
       ${files[0].blob.type.startsWith("video/") ? `<video controls playsinline src="${URL.createObjectURL(files[0].blob)}" style="display:block;width:100%;max-height:340px;margin-top:12px;border-radius:10px;background:#000"></video>` : ""}
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-        ${canShare ? `<button class="btn btn-primary btn-block ft-tap" data-a="share">${I.icon("share", 20)}<span>共有・保存する</span></button>` : ""}
-        <button class="btn ${canShare ? "btn-soft" : "btn-primary"} btn-block ft-tap" data-a="dl">${I.icon("download", 20)}<span>端末にダウンロード</span></button>
+        ${canShare ? `<button class="btn btn-primary btn-block ft-tap" data-a="share">${I.icon("share", 20)}<span>共有</span></button>` : ""}
+        <button class="btn ${canShare ? "btn-soft" : "btn-primary"} btn-block ft-tap" data-a="dl">${I.icon("download", 20)}<span>ダウンロード</span></button>
         ${hasG ? `<button class="btn btn-soft btn-block ft-tap" data-a="g">${I.icon("cloud", 20)}<span>Googleドライブに保存</span></button>` : ""}
       </div>
     </div>`, (el) => {
@@ -3988,7 +4084,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     if (st.email) return { icon: "cloud", label: "ログインし直すと同期します", on: false };
     return { icon: "cloud", label: "つないでいません", on: false };
   }
-  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "いま同期しました" : m < 60 ? m + "分前に同期" : Math.round(m / 60) + "時間前に同期"; };
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "同期しました" : m < 60 ? m + "分前に同期" : Math.round(m / 60) + "時間前に同期"; };
   async function ensureLogin() {
     if (G.GDrive.storedToken()) return true;
     await G.GDrive.preload();
@@ -4028,7 +4124,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     } finally { syncing = false; }
   }
   function openGoogle() {
-    const L = layer("screen", screenHeader("保存とGoogleドライブ") + `<div class="body"><div style="padding:16px 20px calc(var(--safe-b) + 24px)" id="gBody"></div></div>`, (el, L2) => {
+    const L = layer("screen", screenHeader("保存とGoogleドライブ") + `<div class="body"><div class="page" id="gBody"></div></div>`, (el, L2) => {
       const body = el.querySelector("#gBody");
       G.GDrive.preload();
       const draw = () => {
@@ -4041,10 +4137,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
             <div class="grow"><div class="fs-subhead bold">${on ? "つながっています" : st.email ? "ログインが切れています" : "つないでいません"}</div><div class="fs-caption tx-4">${esc(st.email || "Googleアカウントでログインします")}${st.lastSync ? "・" + esc(ago(st.lastSync)) : ""}</div></div>
           </div>
           ${!cid ? `<div class="warn-box fs-body-sm">このアプリにGoogleのクライアントIDが入っていません。index.html の <b>window.__MT_GOOGLE_CLIENT_ID</b> に、My手帳 と同じIDを入れてください。</div>` : on
-            ? `<button class="btn btn-primary btn-block ft-tap" data-g="sync">${I.icon("sync", 20)}<span>いま同期する</span></button>
+            ? `<button class="btn btn-primary btn-block ft-tap" data-g="sync">${I.icon("sync", 20)}<span>同期する</span></button>
                <button class="btn btn-line btn-block ft-tap" data-g="out" style="margin-top:8px">${I.icon("logout", 20)}<span>ログアウト</span></button>`
-            : `<button class="btn btn-primary btn-block ft-tap" data-g="in">${I.icon("cloud", 20)}<span>Googleでログインして同期</span></button>`}
-          <button class="btn btn-line btn-block ft-tap" data-g="bk" style="margin-top:24px">${I.icon("file", 18)}<span>バックアップ（曲と設定）</span></button>
+            : `<button class="btn btn-primary btn-block ft-tap" data-g="in">${I.icon("cloud", 20)}<span>Googleでログイン</span></button>`}
+          <button class="btn btn-line btn-block ft-tap" data-g="bk" style="margin-top:24px">${I.icon("file", 20)}<span>バックアップ</span></button>
           <div class="help fs-body-sm" style="margin-top:22px">
             <h3 class="fs-body">しくみ</h3>
             <ul>
@@ -4113,12 +4209,12 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 
   /* ============ 使い方 ============ */
   function openHelp() {
-    const L = layer("screen", screenHeader("使い方") + `<div class="body"><div class="help fs-body-sm" style="padding:8px 20px calc(var(--safe-b) + 32px)">
+    const L = layer("screen", screenHeader("使い方") + `<div class="body"><div class="page help fs-body-sm">
       <h3 class="fs-body">打ち込み</h3>
       <ul><li>たたく：音符を置く／音符をたたく：消す</li>
       <li>音符を長押し：移動</li>
       <li>音符の下端をなぞる：長さを変更</li>
-      <li>2本指で広げる：縦を拡大</li></ul>
+      <li>2本指で広げる：拡大</li></ul>
       <h3 class="fs-body">長さ・和音</h3>
       <ul><li>左下のボタンで音符の長さを選択。オルゴールなど弾いて鳴らす楽器は、鳴る長さが一定なので「刻み（音符の間隔）」として使います</li>
       <li>となりのボタンで「1音ずつ」と和音を切りかえ。よく使う和音はそこからすぐ選べます</li></ul>
@@ -4205,7 +4301,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     }, pendingDraft ? 2500 : 900);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => editor.draw());
-  G.App = { data, get song() { return song; }, engine, editor, openSound, openTempo, openMenu, openExport, openSettings, openSongs, togglePlay };
+  G.App = { data, get song() { return song; }, engine, editor, openSound, openTempo, openMenu, openExport, openSettings, openSongs, openGoogle, openHelp, openChord, togglePlay };
 })(window);
 
     </script>
