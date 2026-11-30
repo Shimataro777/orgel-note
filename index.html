@@ -567,6 +567,9 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 }
 /* Googleドライブの画面：説明の下にボタンを並べる */
 .g-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
+/* 和音の一覧が空のとき：「＋ 和音を追加」 */
+.cs-addwide { flex: 1 1 auto; height: var(--h-ctl); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r); border: 1px dashed #D5DAE0; color: var(--tx-2); font-weight: 700; }
+.cs-chip { -webkit-touch-callout: none; touch-action: pan-x; }
 /* 横向き（高さが小さいとき）の特別ルールで、シートの幅を決め直していたのをやめる（上の決まりにまとめた） */
 @media (orientation: landscape) and (max-height: 560px) {
   .sheet { max-height: 96%; }
@@ -599,7 +602,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.8.0";
+      window.__ON_VERSION = "1.9.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -1635,7 +1638,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     return {
       id: uid(), title: title || "新しい曲", bpm: 96, ts: [4, 4], low: 48, high: 96,
       inst: "musicbox", params: { ...G.Sound.instOf("musicbox").def }, pv: 4,
-      notes: [], createdAt: nowIso(), updatedAt: nowIso(),
+      notes: [], chords: [], createdAt: nowIso(), updatedAt: nowIso(),
     };
   }
   /* はじめて開いたときの見本の曲（オリジナルの短い旋律） */
@@ -1644,6 +1647,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     s.bpm = 88; s.ts = [3, 4];
     /* 見本の印。手を付けていない見本は、ほかの端末へ同期しない（端末ごとに見本がふえないように） */
     s.sample = true; s.updatedAt = s.createdAt;
+    s.chords = [[0, "maj"], [5, "maj"], [7, "maj"], [9, "min"]]; // 見本の曲で使っている和音
     const q = PPQ, e = PPQ / 2;
     const mel = [
       [76, 0, q], [79, q, e], [77, q + e, e], [76, 2 * q, q],
@@ -1691,11 +1695,12 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     out.pv = 4;
     out.notes = (s.notes || []).filter((n) => n && Number.isFinite(n.m) && Number.isFinite(n.t) && n.d > 0).map((n) => ({ id: n.id || uid(), m: n.m, t: n.t, d: n.d, v: n.v || 0.8 }));
     if (!Array.isArray(out.ts) || out.ts.length !== 2) out.ts = [4, 4];
+    out.chords = Array.isArray(s.chords) ? s.chords.filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && typeof c[1] === "string") : [];
     return out;
   }
   let saveT = 0;
   /* 端末をまたいで持ち運ぶ設定（端末ごとのもの＝最後に開いた曲などは入れない） */
-  const SHARED_PREFS = ["theme", "keyW", "zoom", "names", "metro", "mySounds", "chord", "chordRecent"];
+  const SHARED_PREFS = ["theme", "keyW", "zoom", "names", "metro", "mySounds", "chord"];
   const sharedPrefs = (p) => { const o = {}; for (const k of SHARED_PREFS) if (p[k] !== undefined) o[k] = p[k]; return o; };
   function save(data, now) {
     /* 設定が変わったら、その時刻を覚えておく（同期で新しいほうを残すため） */
@@ -2313,6 +2318,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     }
     function cancel() { if (g) { clearTimeout(g.timer); g = null; } }
 
+    /* 拡大の倍率：縦（zoom 24〜260）と横（鍵盤の幅 26〜64）が同じ割合で変わる範囲に収める */
+    const zoomFactor = (k0, z0, f) => clamp(f, Math.max(26 / k0, 24 / z0), Math.min(64 / k0, 260 / z0));
     /* 指（タッチ） */
     let pinch = null;
     scroller.addEventListener("touchstart", (e) => {
@@ -2336,9 +2343,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         const [a, b] = e.touches;
         const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
         /* 縦と横を同じ割合で広げる・縮める（指のまん中の場所は動かさない） */
-        const f = d / pinch.d0;
-        getPrefs().keyW = Math.round(clamp(pinch.k0 * f, 26, 64));
-        opts.setZoom(clamp(pinch.z0 * f, 24, 260), true);
+        /* 縦と横は同じ倍率だけ。どちらかが限り（横の幅いっぱい・いちばん細い／縦の限り）に届いたら、そこで止める */
+        const f = zoomFactor(pinch.k0, pinch.z0, d / pinch.d0);
+        getPrefs().keyW = pinch.k0 * f;
+        opts.setZoom(pinch.z0 * f, true);
         scroller.scrollTop = pinch.anchor * ppt - pinch.midY;
         setHX(pinch.ax * getPrefs().keyW - pinch.midX + offX());
         return;
@@ -2347,7 +2355,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       if (moveTo(t.clientX, t.clientY)) e.preventDefault();
     }, { passive: false });
     scroller.addEventListener("touchend", (e) => {
-      if (pinch) { if (e.touches.length < 2) { pinch = null; opts.setZoom(getPrefs().zoom, false); glideTo(hx); } return; }
+      if (pinch) { if (e.touches.length < 2) { pinch = null; getPrefs().keyW = Math.round(getPrefs().keyW); opts.setZoom(getPrefs().zoom, false); glideTo(hx); } return; }
       const t = e.changedTouches[0];
       end(t.clientX, t.clientY);
       e.preventDefault(); // 続けて出るマウスの動きを止める
@@ -2363,11 +2371,11 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       if (e.ctrlKey) {
         /* トラックパッドのピンチ：縦と横を一緒に */
         e.preventDefault();
-        const P0 = getPrefs(), f = Math.exp(-e.deltaY * 0.01);
+        const P0 = getPrefs(), f = zoomFactor(P0.keyW, P0.zoom, Math.exp(-e.deltaY * 0.01));
         const r = scroller.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
         const ax = (hx + mx - offX()) / P0.keyW, ay = (scroller.scrollTop + my) / ppt;
-        P0.keyW = Math.round(clamp(P0.keyW * f, 26, 64));
-        opts.setZoom(clamp(P0.zoom * f, 24, 260), false);
+        P0.keyW = Math.round(P0.keyW * f * 100) / 100;
+        opts.setZoom(P0.zoom * f, false);
         scroller.scrollTop = ay * ppt - my;
         setHX(ax * P0.keyW - mx + offX());
         clearTimeout(wheelT); wheelT = setTimeout(() => glideTo(hx), 160);
@@ -3092,7 +3100,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     },
     onSel: () => updateSelLabel(),
     strike: () => !Snd.instOf(song.inst).hold,
-    chordAt: (m, t, len) => (data.prefs.chord && data.prefs.chord.on ? chordNotes(rootNear(m), t, len) : null),
+    chordAt: (m, t, len) => (data.prefs.chord && chordReady() ? chordNotes(rootNear(m), t, len) : null),
     onChordPreview: (ns) => { const k = S.tickSec(song); const t0 = Math.min(...ns.map((n) => n.t)); playPhrase(ns.map((n) => ({ m: n.m, t: (n.t - t0) * k, v: 0.8, d: n.d * k }))); },
     onSelStart: (sel) => openSelPanel(),
     setZoom: (z, live) => { data.prefs.zoom = Math.round(z); editor.relayout(); if (!live) S.save(data); },
@@ -3237,12 +3245,27 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const mx = Math.max(...dots.map((d) => d[0]));
     return `<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">${dots.map(([x, y]) => `<rect x="${3 + (mx ? (x * 24) / mx : 12)}" y="${2 + y * 4}" width="5" height="3.2" rx="1.6" fill="currentColor"/>`).join("")}</svg>`;
   }
-  /* 並べるコード（はじめはハ長調でよく使うもの。追加したものが先頭に来る） */
-  if (!Array.isArray(data.prefs.chordRecent)) data.prefs.chordRecent = [[0, "maj"], [2, "min"], [4, "min"], [5, "maj"], [7, "maj"], [7, "7"], [9, "min"], [4, "7"]];
-  function rememberChord(root, type) {
-    const r = data.prefs.chordRecent.filter(([a, b]) => !(a === root && b === type));
-    r.unshift([root, type]);
-    data.prefs.chordRecent = r.slice(0, 12);
+  /* 並べる和音は曲ごと（曲の chords）。新しい曲は空から、追加した順に並ぶ */
+  const songChords = () => (Array.isArray(song.chords) ? song.chords : (song.chords = []));
+  const inList = (r, t) => songChords().some(([a, b]) => a === r && b === t);
+  /* いま選んでいる和音が、この曲の一覧にあるか（無ければ、置いても和音にしない） */
+  const chordReady = () => data.prefs.chord.on && inList(data.prefs.chord.root, data.prefs.chord.type);
+  /* 曲を切りかえたときなど：選んでいる和音がこの曲の一覧に無ければ、一覧の最初を選ぶ */
+  function fitChordSel() {
+    const c = data.prefs.chord, list = songChords();
+    if (list.length && !inList(c.root, c.type)) { c.root = list[0][0]; c.type = list[0][1]; }
+  }
+  function addChordToSong(root, type) {
+    if (!inList(root, type)) { songChords().push([root, type]); touch(); }
+  }
+  function removeChordFromSong(root, type) {
+    const list = songChords(), i = list.findIndex(([a, b]) => a === root && b === type);
+    if (i < 0) return;
+    list.splice(i, 1); touch();
+    const c = data.prefs.chord;
+    if (c.root === root && c.type === type && list.length) { const n = list[Math.min(i, list.length - 1)]; c.root = n[0]; c.type = n[1]; S.save(data); }
+    refreshChordBtn();
+    toast("和音を削除しました");
   }
   /* 和音：下の「和音」ボタンでオン・オフ。オンのあいだは、帯の上にコードのボタンが並び、1回たたくだけで切りかわる */
   function refreshChordBtn() {
@@ -3254,13 +3277,15 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const strip = $("#chordStrip");
     const wasHidden = strip.classList.contains("hidden");
     strip.classList.toggle("hidden", !c.on);
+    const list = songChords();
     if (c.on) {
-      strip.innerHTML = `<div class="cs-scroll">${data.prefs.chordRecent.map(([r, t]) => {
+      strip.innerHTML = (list.length ? `<div class="cs-scroll">${list.map(([r, t]) => {
         const cc = CHORDS.find((x) => x[0] === t) || CHORDS[0];
         const on = c.root === r && c.type === t;
         return `<button class="cs-chip ft-tap${on ? " on" : ""}" data-c="${r}:${t}">${esc(chordName(r, cc))}</button>`;
       }).join("")}</div>
-      <button class="cs-add ft-tap" data-add aria-label="コードを追加">${I.icon("plus", 18)}</button>
+      <button class="cs-add ft-tap" data-add aria-label="和音を追加">${I.icon("plus", 18)}</button>`
+      : `<button class="cs-addwide ft-tap fs-body-sm" data-add>${I.icon("plus", 18)}<span>和音を追加</span></button>`) + `
       <button class="cs-pat ft-tap" data-pat aria-label="並べ方">${patIcon(patOf()[0])}<span class="fs-micro">${esc(patOf()[1])}</span></button>`;
       const cur = strip.querySelector(".cs-chip.on");
       if (cur) cur.scrollIntoView({ inline: "nearest", block: "nearest" });
@@ -3269,14 +3294,35 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   $("#modeBtn").addEventListener("click", () => {
     const c = data.prefs.chord;
+    /* この曲にまだ和音が無ければ、オンにするとそのまま追加の画面へ（キャンセルならオフのまま） */
+    if (!c.on && !songChords().length) { openChord(); return; }
     c.on = !c.on;
-    if (c.on && !c.picked) { c.picked = true; c.root = c.root || 0; c.type = c.type || "maj"; }
     S.save(data); refreshChordBtn();
     if (c.on) hearChord();
   });
+  /* 和音を長押し → メニュー（削除）。横に送っているときは出さない */
+  let csPress = null, csSuppress = false;
+  $("#chordStrip").addEventListener("pointerdown", (e) => {
+    csSuppress = false; // 前の長押しの印は、次に指を置いたら消す
+    const chip = e.target.closest("[data-c]"); if (!chip) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    csPress = { chip, x0, y0, timer: setTimeout(() => {
+      csPress = null; csSuppress = true;
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) { /* noop */ }
+      const [r, t] = chip.dataset.c.split(":");
+      const name = chip.textContent;
+      popover(chip, `<div class="pop-title fs-caption">${esc(name)}</div><button class="pop-item danger ft-tap" data-v="del">${I.icon("trash", 20)}<span class="grow fs-body bold">削除</span></button>`,
+        (v) => { if (v === "del") removeChordFromSong(+r, t); });
+    }, 450) };
+  });
+  const csCancel = () => { if (csPress) { clearTimeout(csPress.timer); csPress = null; } };
+  $("#chordStrip").addEventListener("pointermove", (e) => { if (csPress && Math.hypot(e.clientX - csPress.x0, e.clientY - csPress.y0) > 8) csCancel(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((k) => $("#chordStrip").addEventListener(k, csCancel));
+  $("#chordStrip").addEventListener("contextmenu", (e) => { if (e.target.closest("[data-c]")) e.preventDefault(); });
   $("#chordStrip").addEventListener("click", (e) => {
     const c = data.prefs.chord;
     const chip = e.target.closest("[data-c]");
+    if (csSuppress) { csSuppress = false; if (chip) return; } // 長押しのあとの「たたいた」は無視
     if (chip) { const [r, t] = chip.dataset.c.split(":"); c.root = +r; c.type = t; S.save(data); refreshChordBtn(); hearChord(); return; }
     if (e.target.closest("[data-add]")) { openChord(); return; }
     const pb = e.target.closest("[data-pat]");
@@ -3292,7 +3338,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   function openChord(first) {
     const st = data.prefs.chord;
-    const L = layer("sheet", sheetHeader("コードを追加") + `<div class="sheet-body">
+    const L = layer("sheet", sheetHeader("和音を追加") + `<div class="sheet-body">
       <div id="cBody">
         <div class="field-label fs-label">コード<span class="fs-body bold th-950" id="cName"></span></div>
         <div class="c-grid c6" id="cRoot">${ROOTS.map((r, i) => `<button class="c-chip r ft-tap${i === st.root ? " on" : ""}" data-root="${i}"><b class="fs-body">${r}</b></button>`).join("")}</div>
@@ -3306,7 +3352,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       const snap = JSON.stringify(st);
       st.on = true; // 選んでいるあいだは和音（キャンセルで元に戻る）
       draft(L2, el, () => { Object.assign(data.prefs.chord, JSON.parse(snap)); S.save(data); refreshChordBtn(); }, () => JSON.stringify(st) !== snap);
-      el.querySelector("[data-ok]").addEventListener("click", () => { st.on = true; st.picked = true; rememberChord(st.root, st.type); S.save(data); refreshChordBtn(); hearChord(); }, true);
+      el.querySelector("[data-ok]").addEventListener("click", () => { st.on = true; st.picked = true; addChordToSong(st.root, st.type); S.save(data); refreshChordBtn(); hearChord(); }, true);
       const hear = () => {
         const k = 0.22, ns = chordNotes(60 + st.root - (st.root > 6 ? 12 : 0), 0, 1);
         playPhrase(ns.map((n) => ({ m: n.m, t: n.t * k, v: 0.75, d: n.d * k })));
@@ -3915,7 +3961,15 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         data.prefs.theme = b.dataset.th; setTheme(b.dataset.th); S.save(data);
         el.querySelectorAll("#thC .theme-opt").forEach((c) => c.classList.toggle("on", c === b));
       });
+      /* 音域のボタンを押したときの低い・高い音（使っている音は外さない。黒鍵なら白鍵まで広げる） */
+      const presetRange = (b) => {
+        let lo = Math.min(+b.dataset.a, minU), hi = Math.max(+b.dataset.b, maxU);
+        while (S.isBlack(lo)) lo--; while (S.isBlack(hi)) hi++;
+        return [lo, hi];
+      };
       const upd = () => {
+        /* いまの音域と同じになるボタンに色をつける（＋・−で変えて、どれとも違えば色なし） */
+        el.querySelectorAll("#rPre .chip").forEach((c) => { const r = presetRange(c); c.classList.toggle("on", r[0] === song.low && r[1] === song.high); });
         el.querySelector("#lowV").textContent = S.nameDo(song.low);
         el.querySelector("#highV").textContent = S.nameDo(song.high);
         el.querySelector("#rNote").textContent = used.length ? "使用中：" + S.nameDo(minU) + "〜" + S.nameDo(maxU) : "";
@@ -3931,8 +3985,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       }));
       el.querySelector("#rPre").addEventListener("click", (e) => {
         const b = e.target.closest("[data-a]"); if (!b) return;
-        song.low = Math.min(+b.dataset.a, minU); song.high = Math.max(+b.dataset.b, maxU);
-        while (S.isBlack(song.low)) song.low--; while (S.isBlack(song.high)) song.high++;
+        const r = presetRange(b); song.low = r[0]; song.high = r[1];
         upd();
       });
       el.querySelector("#kwR").addEventListener("input", (e) => { data.prefs.keyW = +e.target.value; upd(); });
@@ -4023,7 +4076,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     engine.setInstrument(song.inst); engine.setParams(song.params);
     editor.setSong(song);
     hint.classList.toggle("hidden", song.notes.length > 0);
-    refreshHeader(); refreshTools();
+    refreshHeader(); refreshTools(); fitChordSel(); refreshChordBtn();
   }
 
   /* ============ 書き出し ============ */
@@ -4159,7 +4212,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         S.save(data, true);
         if (again) {
           /* 未保存の変更があるときは、手元の作業を優先する */
-          if (!dirty && sig(again) !== sig(song) && !playing) { song = clone(again); editor.setSong(song, true); refreshHeader(); }
+          if (!dirty && sig(again) !== sig(song) && !playing) { song = clone(again); editor.setSong(song, true); refreshHeader(); fitChordSel(); refreshChordBtn(); }
           touch();
         } else if (!dirty) switchSong(data.songs[0].id);
       });
@@ -4323,7 +4376,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   window.addEventListener("pagehide", () => { S.save(data, true); writeDraft(true); });
 
   /* ============ はじめ ============ */
-  refreshHeader(); buildLenRow(); refreshChordBtn(); refreshTools(); refreshSave();
+  refreshHeader(); buildLenRow(); fitChordSel(); refreshChordBtn(); refreshTools(); refreshSave();
   engine.setInstrument(song.inst); engine.setParams(song.params);
   requestAnimationFrame(() => {
     editor.setSong(song);
