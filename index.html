@@ -513,14 +513,14 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.3.1";
+      window.__ON_VERSION = "1.3.2";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
       window.__hideSplash = function () {
         var sp = document.getElementById("app-splash");
         if (!sp) return;
-        var wait = Math.max(0, 900 - (Date.now() - window.__splashAt));
+        var wait = Math.max(0, 2000 - (Date.now() - window.__splashAt));
         setTimeout(function () {
           sp.style.opacity = "0";
           setTimeout(function () { sp.remove(); }, 360);
@@ -1779,12 +1779,9 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     /* 紙の上に少しすき間を取る（鍵盤のすぐ下の音符を、指で押しやすく） */
     const TOP = 14;
     const offX = () => GUT + Math.max(0, (vw - GUT - L.width) / 2); // 鍵盤が画面より狭いときはまん中に
-    /* 弾いて鳴らす楽器（オルゴール・鉄琴など）は、音の長さを持たない。音符はみな同じ大きさの「ピン」で描く */
-    const strike = () => !!(opts.strike && opts.strike());
-    const PIN_H = 18;
-    /* ピンの高さ：刻みのます目に収まる大きさ（14〜22pt）。上下に少しすき間を残す */
-    const pinH = (n) => Math.max(14, Math.min(22, n.d * ppt - 3)) + 1.5 + 0 * PIN_H;
-    const noteH = (n) => (strike() ? pinH(n) : Math.max(4, n.d * ppt));
+    /* 音符の表示は全楽器共通（ピアノと同じ）。高さは長さに比例するので、ズームしても同じ長さの音符は同じ大きさ */
+    const strike = () => false;
+    const noteH = (n) => Math.max(4, n.d * ppt);
 
     /* ---------------- 描く ---------------- */
     /* 描く。画面の更新の合図（requestAnimationFrame）が来ないときも、少し待って描く */
@@ -3505,7 +3502,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       refreshTools();
     },
     onSel: () => updateSelLabel(),
-    strike: () => !Snd.instOf(song.inst).hold,
     chordAt: (m, t, len) => (data.prefs.chord && data.prefs.chord.on ? chordNotes(rootNear(m), t, len) : null),
     onChordPreview: (ns) => { const k = S.tickSec(song); const t0 = Math.min(...ns.map((n) => n.t)); playPhrase(ns.map((n) => ({ m: n.m, t: (n.t - t0) * k, v: 0.8, d: n.d * k }))); },
     onSelStart: (sel) => openSelPanel(),
@@ -3602,13 +3598,12 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
 
   function buildLenRow() {
     const cur = LENS.find(([b]) => b === lenBase);
-    const st = !Snd.instOf(song.inst).hold;
-    $("#lenBtn").innerHTML = `${I.noteGlyph(lenBase, 22)}<span class="fs-body-sm bold">${cur[1]}${st ? "刻み" : ""}</span>${I.icon("right", 14, 'style="transform:rotate(-90deg);opacity:.45"')}`;
+    $("#lenBtn").innerHTML = `${I.noteGlyph(lenBase, 22)}<span class="fs-body-sm bold">${cur[1]}</span>${I.icon("right", 14, 'style="transform:rotate(-90deg);opacity:.45"')}`;
     editor.setLength(lenTicks(), snapTicks());
     if (editor.sel) updateSelLabel();
   }
   $("#lenBtn").addEventListener("click", (e) => {
-    popover(e.currentTarget, `<div class="pop-title fs-caption">${Snd.instOf(song.inst).hold ? "長さ" : "刻み（音符の間隔）"}</div><div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${b === lenBase ? " on" : ""}" data-v="${b}">${I.noteGlyph(b, 26)}<span class="fs-label bold">${l}音符</span></button>`).join("")}</div>`,
+    popover(e.currentTarget, `<div class="pop-title fs-caption">長さ</div><div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${b === lenBase ? " on" : ""}" data-v="${b}">${I.noteGlyph(b, 26)}<span class="fs-label bold">${l}音符</span></button>`).join("")}</div>`,
       (v) => { lenBase = +v; buildLenRow(); });
   });
 
@@ -4438,7 +4433,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       const draw = () => {
         const w = Math.min(body.clientWidth - 24, 760);
         const dpr = Math.min(3, window.devicePixelRatio || 1);
-        const pages = G.Score.render(song, { strike: !Snd.instOf(song.inst).hold, width: w, scale: dpr, flats: data.prefs.flats, pageH: Math.round(w * 1.414) });
+        const pages = G.Score.render(song, { width: w, scale: dpr, flats: data.prefs.flats, pageH: Math.round(w * 1.414) });
         body.innerHTML = "";
         pages.forEach((cv) => { const p = h('<div class="score-page"></div>'); p.style.maxWidth = w + "px"; p.style.margin = "12px auto"; p.appendChild(cv); body.appendChild(p); });
         body.appendChild(h(`<div class="fs-caption tx-4" style="text-align:center;padding:4px 24px calc(var(--safe-b) + 28px)">ド4以上はト音記号、それより下はヘ音記号</div>`));
@@ -4509,7 +4504,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     } catch (e) { console.error(e); prog.close(); toast("音を作れませんでした"); }
   }
   async function exportScore() {
-    const pages = G.Score.render(song, { strike: !Snd.instOf(song.inst).hold, width: 794, scale: 2, flats: data.prefs.flats, pageH: 1123 });
+    const pages = G.Score.render(song, { width: 794, scale: 2, flats: data.prefs.flats, pageH: 1123 });
     const files = await Promise.all(pages.map((cv, i) => new Promise((res) => cv.toBlob((b) => res({ blob: b, name: fileBase() + "_楽譜" + (pages.length > 1 ? "_" + (i + 1) : "") + ".png" }), "image/png"))));
     deliver(files, "楽譜の画像ができました", files.length + "枚・A4");
   }
@@ -4776,7 +4771,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         touch();
         if (ans === "save") saveSong();
       };
-    }, 400);
+    }, 2100);
   }
   /* Googleドライブ：前につないでいたら、開いたときに同期。ログインが切れていたら、つなぎ直すかたずねる */
   if (G.GDrive.clientId()) {
@@ -4789,7 +4784,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         <div style="display:flex;gap:8px;margin-top:18px"><button class="btn btn-line grow ft-tap" data-close>あとで</button><button class="btn btn-primary grow ft-tap" data-go>ログイン</button></div>`, (el, L2) => {
         el.querySelector("[data-go]").addEventListener("click", async () => { go = true; const ok = await ensureLogin(); L2.close(); if (ok) runSync(true); });
       });
-    }, pendingDraft ? 2500 : 900);
+    }, pendingDraft ? 3200 : 2300);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => editor.draw());
   G.App = { data, get song() { return song; }, engine, editor, openScore, openSound, openTempo, openMenu, openExport, openSettings, openSongs, exportScore, togglePlay };
