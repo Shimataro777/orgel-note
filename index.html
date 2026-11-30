@@ -559,6 +559,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 .ur-group { display: inline-flex; align-items: center; background: #F3F4F6; border-radius: var(--r); }
 .ur-group .tool-btn { border-radius: var(--r); }
 .ur-group .tool-btn:disabled { opacity: 1; color: var(--tx-6); }
+/* もう戻せない・進めないときは、はっきり薄く */
+.ur-group .tool-btn:disabled svg { opacity: .45; }
 .ur-sep { width: 1px; height: 22px; background: #E1E4E8; flex: none; }
 @media (orientation: landscape) and (max-height: 560px) {
   #toolRow .tool-btn, #selUndo .tool-btn { height: var(--h-sm); }
@@ -621,7 +623,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "2.0.1";
+      window.__ON_VERSION = "2.2.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -1851,6 +1853,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     let snap = PPQ / 2;
     let len = PPQ / 2;
     let selected = null; // 音符の id（動かしている・今置いた）
+    const picked = new Set(); // 長押しで選んだピン（いくつでも）。空でなければ「ピンを選ぶモード」
+    const pickChanged = () => { opts.onPickChange && opts.onPickChange(picked.size); };
     let cursor = 0; // 鍵盤で入れる位置（ティック）
     let stepMode = false;
     let playTick = null; // 再生中の位置
@@ -1895,7 +1899,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
        いちばん縮めたとき … 鍵盤ぜんぶが横幅ぴったりに映るところ（それより小さくしても余白が増えるだけ）。
                            音域が広くて、ぴったりにすると細すぎる（26より細い）ときは、26で止める。
        いちばん広げたとき … 縦持ちは 64。横持ちなど画面が広いときは、ぴったりの幅の1.8倍まで（最大110）。
-       縦（1拍の高さ）は 24〜260 で、横と同じ割合で動く。どちらかが限りに届いたら両方止まる */
+       縦（1拍の高さ）は 24〜420 で、横と同じ割合で動く。どちらかが限りに届いたら両方止まる */
     function kwBounds() {
       let wc = 0;
       for (let m = song.low; m <= song.high; m++) if (!S.isBlack(m)) wc++;
@@ -2011,22 +2015,32 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
           c.fillText("♯", left + wb + 0.5 + (ms.actualBoundingBoxLeft || 0), baseY - asc * 0.38);
         }
       };
+      /* ピンの幅：背景の列（黒鍵の灰色の列と、そのあいだの白い列）に合わせる。
+         白鍵も黒鍵も同じ幅にそろえ、白鍵は黒鍵の列にはさまれた白い部分のまん中に置く */
+      const pinW = Math.max(8, Math.round(Math.min(L.bw * 0.8, L.W * 0.5)));
+      const laneOf = (k) => {
+        if (k.black) return { x: k.x + (k.w - pinW) / 2, w: pinW };
+        const lb = L.keys.get(k.m - 1), rb = L.keys.get(k.m + 1);
+        const left = k.x + (lb && lb.black ? L.bw / 2 : 0), right = k.x + k.w - (rb && rb.black ? L.bw / 2 : 0);
+        return { x: (left + right) / 2 - pinW / 2, w: pinW };
+      };
       const drawNote = (n) => {
         const k = L.keys.get(n.m);
         if (!k) return;
         const st = strike();
         const y = n.t * ppt + (st ? 1.5 : 0), h = noteH(n) - (st ? 1.5 : 0);
         if (y > y1 || y + h < y0 || k.x > sx + vw || k.x + k.w < sx) return;
-        /* 横の位置：白鍵は左右に 4pt、黒鍵は 1.5pt のすき間。どの列でも中心がそろう */
-        const inset = k.black ? 1.5 : st ? 4 : 3;
-        const x = k.x + inset, w = k.w - inset * 2;
+        const { x, w } = laneOf(k);
         const on = litNotes.has(n.id);
-        const sel = n.id === selected;
+        const pk = picked.has(n.id);
+        const sel = n.id === selected || pk;
         const ft = fresh.get(n.id);
         let sc = 1;
         if (ft) { const p = Math.min(1, (now - ft) / 240); sc = 0.7 + 0.3 * (1 - Math.pow(1 - p, 3)); if (p >= 1) fresh.delete(n.id); }
         const hh = st ? h : Math.max(3, h - 1.5);
         c.save();
+        /* ピンを選ぶモードでは、選んでいないピンをうすく */
+        if (picked.size && !pk) c.globalAlpha = 0.38;
         if (sc !== 1) { c.translate(x + w / 2, y + hh / 2); c.scale(sc, sc); c.translate(-(x + w / 2), -(y + hh / 2)); }
         if (on) { c.shadowColor = colors.th600; c.shadowBlur = 12; }
         if (st) capsule(c, x, y, w, hh); else rr(c, x, y + 0.5, w, hh, Math.min(6, w / 3));
@@ -2034,14 +2048,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         c.fill();
         c.shadowBlur = 0;
         if (sel) { c.lineWidth = 2; c.strokeStyle = colors.th950; if (st) capsule(c, x - 2, y - 2, w + 4, hh + 4); else rr(c, x - 1.5, y - 1, w + 3, hh + 3, Math.min(7, w / 3 + 1)); c.stroke(); }
-        /* 音の名前 */
-        if (P.names !== "none" && !st && hh >= 13 && w >= 14) {
-          c.fillStyle = "rgba(255,255,255,.95)";
-          const nm = P.names === "en" ? S.EN[n.m % 12] : S.DO[n.m % 12];
-          drawLabel(nm, x, y + (st ? 0 : 0.5), w, st || hh < 26 ? hh : 18, !st && hh >= 26);
-        }
         /* 長さを変えるつまみ（選んでいる音符だけ） */
-        if (sel && hh >= 14 && !st) { c.fillStyle = "rgba(255,255,255,.95)"; rr(c, x + w / 2 - 7, y + hh - 5, 14, 3, 1.5); c.fill(); }
+        if (sel && !picked.size && hh >= 14 && !st) { c.fillStyle = "rgba(255,255,255,.95)"; rr(c, x + w / 2 - 7, y + hh - 5, 14, 3, 1.5); c.fill(); }
         c.restore();
       };
 
@@ -2247,6 +2255,14 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       }
       const hit = hitNote(p.x, p.y);
       g = { sx: clientX, sy: clientY, p, hit, mode: "", t0: performance.now(), isTouch, moved: false, snapshot: null };
+      if (picked.size) {
+        /* ピンを選ぶモード：たたく → 選ぶ／外す・選んだピンならメニュー。何もない所 → 抜ける。長押しでなぞる → まとめて移動 */
+        g.pick = true;
+        if (hit) g.timer = setTimeout(() => {
+          if (g && !g.mode && !g.moved) { if (!picked.has(hit.n.id)) { picked.add(hit.n.id); pickChanged(); } startGroup(hit); }
+        }, LONG_MS);
+        return;
+      }
       if (hit && hit.edge && hit.n.id === selected) { g.mode = "resize"; startEdit(); }
       else if (!hit) {
         /* 何もない所を長押し → そこから範囲を選びはじめる（そのままなぞると広がる） */
@@ -2258,7 +2274,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
             const a = Math.max(0, Math.floor(p.y / ppt / bt) * bt);
             g.mode = "seldrag"; g.anchor = a;
             sel = { a, b: a + bt };
-            selected = null;
+            selected = null; picked.clear();
             if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* noop */ }
             opts.onSelStart(sel);
             draw();
@@ -2267,19 +2283,25 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         armSel(LONG_MS);
       }
       else if (hit) {
+        /* ピンを長押し → ピンを選ぶモードに入る（そのピンを選ぶ）。指を離さずになぞると、そのまま移動 */
         g.timer = setTimeout(() => {
           if (g && !g.mode && !g.moved) {
-            g.mode = "move"; startEdit();
-            selected = hit.n.id;
-            g.origin = { m: hit.n.m, t: hit.n.t };
-            if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* noop */ }
-            onPreview(hit.n.m);
-            draw();
+            selected = null; picked.clear(); picked.add(hit.n.id); pickChanged();
+            startGroup(hit);
           }
         }, LONG_MS);
       }
     }
     function startEdit() { g.snapshot = JSON.stringify(song.notes); }
+    /* 選んだピンをまとめて動かす準備（つかんだピンを目印に、ほかのピンも同じだけずらす） */
+    function startGroup(hit) {
+      g.mode = "gmove"; startEdit();
+      g.anchor = { m: hit.n.m, t: hit.n.t, offT: hit.offT };
+      g.orig = new Map(song.notes.filter((n) => picked.has(n.id)).map((n) => [n.id, { n, m: n.m, t: n.t }]));
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* noop */ }
+      onPreview(hit.n.m);
+      draw();
+    }
     function moveTo(clientX, clientY) {
       if (!g) return false;
       const dx = clientX - g.sx, dy = clientY - g.sy;
@@ -2318,6 +2340,22 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         return true;
       }
       const p = contentXY(clientX, clientY);
+      if (g.mode === "gmove") {
+        const m = pitchAt(L, p.x, false);
+        const t = Math.max(0, Math.round((p.y / ppt - g.anchor.offT) / snap) * snap);
+        if (m === null) return true;
+        const dm = m - g.anchor.m, dt = t - g.anchor.t;
+        const all = [...g.orig.values()];
+        /* 鍵盤の外・曲の頭より前に出るなら動かさない */
+        if (all.some((o) => o.m + dm < song.low || o.m + dm > song.high || o.t + dt < 0)) return true;
+        const a0 = g.orig.get(g.hit.n.id);
+        if (a0 && (a0.n.m !== a0.m + dm || a0.n.t !== a0.t + dt)) {
+          if (a0.n.m !== a0.m + dm) onPreview(a0.m + dm);
+          for (const o of all) { o.n.m = o.m + dm; o.n.t = o.t + dt; }
+          onChange("live"); relayout();
+        }
+        return true;
+      }
       const n = g.hit.n;
       if (g.mode === "resize") {
         const end = Math.max(n.t + snap, Math.round((p.y / ppt) / snap) * snap);
@@ -2336,6 +2374,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       if (!g) return;
       clearTimeout(g.timer);
       const gg = g; g = null;
+      if (gg.mode === "gmove") {
+        if (gg.snapshot !== JSON.stringify(song.notes)) onChange("commit", gg.snapshot);
+        draw();
+        return;
+      }
+      if (gg.pick) {
+        if (gg.mode || gg.moved || performance.now() - gg.t0 > 900) return;
+        if (!gg.hit) { clearPicks(); return; }
+        const id = gg.hit.n.id;
+        if (picked.has(id)) { opts.onPickTap && opts.onPickTap(gg.sx, gg.sy); return; }
+        picked.add(id); pickChanged(); onPreview(gg.hit.n.m); draw();
+        return;
+      }
       if (gg.mode === "move" || gg.mode === "resize") {
         if (gg.snapshot !== JSON.stringify(song.notes)) onChange("commit", gg.snapshot);
         if (gg.mode === "move") cursor = gg.hit.n.t + gg.hit.n.d;
@@ -2395,9 +2446,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       relayout();
     }
     function cancel() { if (g) { clearTimeout(g.timer); g = null; } }
+    function clearPicks() { if (!picked.size) return; picked.clear(); pickChanged(); draw(); }
 
-    /* 拡大の倍率：縦（zoom 24〜260）と横（鍵盤の幅 26〜64）が同じ割合で変わる範囲に収める */
-    const zoomFactor = (k0, z0, f) => { const [mn, mx] = kwBounds(); return clamp(f, Math.max(mn / k0, 24 / z0), Math.min(mx / k0, 260 / z0)); };
+    /* 拡大の倍率：縦（zoom 24〜420）と横（鍵盤の幅）が同じ割合で変わる範囲に収める */
+    const zoomFactor = (k0, z0, f) => { const [mn, mx] = kwBounds(); return clamp(f, Math.max(mn / k0, 24 / z0), Math.min(mx / k0, 420 / z0)); };
     /* 指（タッチ） */
     let pinch = null;
     scroller.addEventListener("touchstart", (e) => {
@@ -2561,6 +2613,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     function setSong(s, keepScroll) {
       /* 曲が入れかわったら、途中のしぐさ（前の曲の音符をつかんでいるかもしれない）は捨てる */
       if (g) { clearTimeout(g.timer); g = null; }
+      if (picked.size) { picked.clear(); pickChanged(); }
       audLast = null;
       song = s; selected = null;
       cursor = S.songEnd(s);
@@ -2610,7 +2663,11 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       get sel() { return sel; },
       get lastRaf() { return lastRaf; },
       get len() { return len; },
-      setSel(v) { sel = v ? { a: v.a, b: v.b } : null; selected = null; relayout(); if (v) ensureVisible(v.a); },
+      setSel(v) { sel = v ? { a: v.a, b: v.b } : null; selected = null; if (v && picked.size) { picked.clear(); pickChanged(); } relayout(); if (v) ensureVisible(v.a); },
+      get picks() { return song ? song.notes.filter((n) => picked.has(n.id)) : []; },
+      clearPicks,
+      /* 消えた音符を選びから外す（元に戻すのあとなど） */
+      prunePicks() { if (!picked.size) return; const ids = new Set(song.notes.map((n) => n.id)); for (const id of [...picked]) if (!ids.has(id)) picked.delete(id); pickChanged(); draw(); },
       scrollToStart() { scroller.scrollTo({ top: 0, behavior: "smooth" }); },
       get scroller() { return scroller; },
       clearSelection() { selected = null; draw(); },
@@ -2648,6 +2705,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
 
   /* 画面の作り（W×H） */
+  let paintEnd = 0; // 最後に作った絵の、しめくくりまで含めた長さ（秒）
   function makePainter(song, W, H, th) {
     const k = S.tickSec(song);
     const notes = song.notes.map((n) => ({ m: n.m, t: n.t * k, d: Math.max(0.08, n.d * k) })).sort((a, b) => a.t - b.t);
@@ -2667,18 +2725,30 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const total = notes.length ? Math.max(...notes.map((n) => n.t + n.d)) : 1;
     const font = "'Noto Sans JP', system-ui, sans-serif";
 
-    return function paint(c, t) {
+    /* 動かない部分（背景・題名）は1回だけ描いておき、毎コマはそれを貼るだけにする（iPhone でコマが落ちないように） */
+    const still = document.createElement("canvas"); still.width = W; still.height = H;
+    { const c = still.getContext("2d");
       c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, W, H);
-      /* 下へ向かってごく薄い基調の色 */
       const bg = c.createLinearGradient(0, hitY, 0, H);
       bg.addColorStop(0, "#FFFFFF"); bg.addColorStop(1, th[50]);
       c.fillStyle = bg; c.fillRect(0, hitY, W, H - hitY);
-      /* 題名 */
       c.fillStyle = "#171717"; c.textAlign = "center"; c.textBaseline = "middle";
       c.font = "700 " + Math.round(U * 0.052) + "px " + font;
       c.fillText(song.title || "", W / 2, kbTop * 0.4);
       c.fillStyle = "#8C8C8C"; c.font = "500 " + Math.round(U * 0.03) + "px " + font;
-      c.fillText(G.Sound.instOf(song.inst).label + "　テンポ " + song.bpm, W / 2, kbTop * 0.74);
+      c.fillText(G.Sound.instOf(song.inst).label + "　テンポ " + song.bpm, W / 2, kbTop * 0.74); }
+    /* 鍵盤の色（縦のぼかし）は使い回す */
+    let grads = null;
+    const gradsFor = (c) => grads || (grads = (() => {
+      const mk = (h, a, b) => { const g = c.createLinearGradient(0, kbTop, 0, kbTop + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+      return { w: mk(kbH, "#FFFFFF", "#F3F4F6"), wOn: mk(kbH, th[600], th[800]), b: mk(kbH * 0.62, "#3A3F47", "#16181C"), bOn: mk(kbH * 0.62, th[600], th[800]) };
+    })());
+    /* 曲が終わったあとの、しめくくり（だんだん白くなり、題名がうかぶ） */
+    const OUTRO = 1.1;
+    paintEnd = total + OUTRO;
+
+    return function paint(c, t) {
+      c.drawImage(still, 0, 0);
       c.save(); c.translate(margin, 0);
       /* 流れてくる線（小節） */
       const mt = S.measureTicks(song.ts) * k;
@@ -2702,14 +2772,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
           const inset = kk.black ? kw * 0.04 : kw * 0.1;
           const yy = Math.max(hitY, y), hh = y + h - yy;
           if (hh <= 0) continue;
-          c.save();
-          if (playing) { c.shadowColor = th[600]; c.shadowBlur = kw * 0.8; }
           rr(c, kk.x + inset, yy, kk.w - inset * 2, Math.max(2, hh - 2), Math.min(kw * 0.22, (kk.w - inset * 2) / 2));
-          const g = c.createLinearGradient(0, yy, 0, yy + hh);
-          const base = kk.black ? th[900] : th[700];
-          g.addColorStop(0, playing ? th[950] : base); g.addColorStop(1, playing ? th[900] : hexA(base, 0.85));
-          c.fillStyle = g; c.fill();
-          c.restore();
+          c.fillStyle = playing ? th[950] : kk.black ? th[900] : th[700]; c.fill();
         }
       }
       /* 鍵盤 */
@@ -2717,10 +2781,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       for (const kk of L.keys.values()) {
         if (kk.black) continue;
         const a = active.get(kk.m) || 0;
-        const g = c.createLinearGradient(0, kbTop, 0, kbTop + hW);
-        if (a > 0) { g.addColorStop(0, th[600]); g.addColorStop(1, th[800]); } else { g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#F3F4F6"); }
         rr(c, kk.x + 0.5, kbTop, kk.w - 1, hW, kw * 0.14);
-        c.fillStyle = g; c.fill(); c.strokeStyle = "#D3D7DD"; c.lineWidth = 1; c.stroke();
+        c.fillStyle = a > 0 ? gradsFor(c).wOn : gradsFor(c).w; c.fill(); c.strokeStyle = "#D3D7DD"; c.lineWidth = 1; c.stroke();
         if (kk.m % 12 === 0) {
           c.fillStyle = a > 0 ? "#FFFFFF" : "#A3A3A3"; c.textAlign = "center"; c.textBaseline = "alphabetic";
           c.font = "700 " + Math.max(10, Math.round(Math.min(kw * 0.4, U * 0.026))) + "px " + font;
@@ -2730,10 +2792,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       for (const kk of L.keys.values()) {
         if (!kk.black) continue;
         const a = active.get(kk.m) || 0;
-        const g = c.createLinearGradient(0, kbTop, 0, kbTop + hB);
-        if (a > 0) { g.addColorStop(0, th[600]); g.addColorStop(1, th[800]); } else { g.addColorStop(0, "#3A3F47"); g.addColorStop(1, "#16181C"); }
         rr(c, kk.x, kbTop, kk.w, hB, kw * 0.1);
-        c.fillStyle = g; c.fill();
+        c.fillStyle = a > 0 ? gradsFor(c).bOn : gradsFor(c).b; c.fill();
       }
       /* 鍵盤の下の、当たるところの光 */
       for (const [m, a] of active) {
@@ -2753,6 +2813,18 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       c.fillStyle = fade; c.fillRect(0, H - U * 0.1, W, U * 0.045); c.fillStyle = "#FFFFFF"; c.fillRect(0, H - U * 0.055, W, U * 0.055);
       c.fillStyle = "#EEF0F2"; rr(c, margin, H - U * 0.04, W - margin * 2, 4, 2); c.fill();
       c.fillStyle = th[700]; rr(c, margin, H - U * 0.04, (W - margin * 2) * p, 4, 2); c.fill();
+      /* しめくくり：最後の音が鳴りおわったら、白くなっていき、まん中に題名 */
+      const q = (t - total) / OUTRO;
+      if (q > 0) {
+        const e = Math.min(1, q); const a = e * e * (3 - 2 * e);
+        c.fillStyle = "rgba(255,255,255," + (a * 0.92).toFixed(3) + ")"; c.fillRect(0, 0, W, H);
+        c.globalAlpha = a; c.fillStyle = "#171717"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.font = "700 " + Math.round(U * 0.06) + "px " + font;
+        c.fillText(song.title || "", W / 2, H / 2 - U * 0.02 + (1 - a) * U * 0.02);
+        c.fillStyle = th[800]; c.font = "500 " + Math.round(U * 0.03) + "px " + font;
+        c.fillText("オルゴールノート", W / 2, H / 2 + U * 0.05 + (1 - a) * U * 0.02);
+        c.globalAlpha = 1;
+      }
     };
   }
 
@@ -2776,8 +2848,9 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     const done = new Promise((res) => { rec.onstop = res; });
     const lead = 0.8, offset = 0.1;
-    const playSec = Math.min(audioBuf.duration, (songSec || audioBuf.duration) + 1.6);
-    const totalSec = lead + playSec + 0.2;
+    /* 長さ＝はじめの余白＋最後の音が鳴りおわるまで＋しめくくり（白くなっていくあいだ）。音もそこで絞りきる */
+    const playSec = Math.min(audioBuf.duration, offset + paintEnd + 0.15);
+    const totalSec = lead + playSec;
     paint(c, -lead);
     const poster = (() => { try { paint(c, 0); const u = cv.toDataURL("image/jpeg", 0.8); paint(c, -lead); return u; } catch (e) { return ""; } })();
     rec.start();
@@ -2788,21 +2861,24 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     src.connect(g);
     const t0 = ac.currentTime + 0.15;
     const tEnd = t0 + lead + playSec;
-    g.gain.setValueAtTime(1, Math.max(t0, tEnd - 0.8));
+    g.gain.setValueAtTime(1, Math.max(t0, tEnd - 1.0));
     g.gain.linearRampToValueAtTime(0, tEnd);
     src.start(t0 + lead);
     const pc = preview ? preview.getContext("2d") : null;
-    const w0 = performance.now();
+    /* 時計：ふだんは音の時計。音の時計がしばらく進まないとき（iPhone でときどき起きる）は、画面の時計で先へ進める。
+       こうすると、絵が止まったまま録られることがない */
+    let lastAc = -1, lastAcWall = performance.now(), el = -1, frame = 0;
     await new Promise((resolve) => {
       const step = () => {
         if (signal && signal.aborted) { resolve(); return; }
-        const el = ac.currentTime - t0;
-        const songT = el - lead - offset;
-        paint(c, songT);
-        if (pc) { pc.drawImage(cv, 0, 0, preview.width, preview.height); }
+        const now = performance.now(), ae = ac.currentTime - t0;
+        if (ae !== lastAc) { lastAc = ae; lastAcWall = now; }
+        const guess = now - lastAcWall > 120 ? lastAc + (now - lastAcWall) / 1000 : ae;
+        el = Math.max(el, guess);
+        paint(c, el - lead - offset);
+        if (pc && (frame++ & 1) === 0) pc.drawImage(cv, 0, 0, preview.width, preview.height);
         onProgress && onProgress(Math.min(1, Math.max(0, el) / totalSec));
-        /* 音の時計が止まってしまう端末のための保険 */
-        if (el >= totalSec || (performance.now() - w0) / 1000 > totalSec + 4) { resolve(); return; }
+        if (el >= totalSec) { resolve(); return; }
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -3118,24 +3194,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   } catch (e) { /* noop */ }
   const engine = Snd.createEngine();
   engine.setMetroVol(data.prefs.metroVol == null ? 0.6 : data.prefs.metroVol);
-  /* 元に戻す履歴。アプリを閉じても残す（曲ごとに最大60手・最近の5曲まで） */
-  const HIST_KEY = "orgel-hist";
+  /* 元に戻す履歴。アプリを開いているあいだだけ（閉じたら消える）。曲ごとに最大100手 */
   const hist = new Map(); // 曲 id → { undo: [], redo: [] }
-  try { const hs = JSON.parse(localStorage.getItem(HIST_KEY) || "{}"); for (const [id, v] of Object.entries(hs)) if (v && Array.isArray(v.undo)) hist.set(id, { undo: v.undo, redo: v.redo || [], at: v.at || 0 }); } catch (e) { /* noop */ }
-  let histT = 0;
-  function saveHist() {
-    clearTimeout(histT);
-    histT = setTimeout(() => {
-      const cur = hist.get(song.id); if (cur) cur.at = Date.now();
-      const ids = [...hist.keys()].sort((a, b) => (hist.get(b).at || 0) - (hist.get(a).at || 0)).slice(0, 5);
-      let keep = 60;
-      while (keep >= 5) {
-        const o = {};
-        for (const id of ids) { const v = hist.get(id); o[id] = { undo: v.undo.slice(-keep), redo: v.redo.slice(-keep), at: v.at || 0 }; }
-        try { localStorage.setItem(HIST_KEY, JSON.stringify(o)); return; } catch (e) { keep = Math.floor(keep / 2); }
-      }
-    }, 400);
-  }
+  try { localStorage.removeItem("orgel-hist"); } catch (e) { /* noop */ } // 前の版で残していた履歴は消す
+  function saveHist() { const H = hist.get(song.id); if (H && H.undo.length > 100) H.undo.splice(0, H.undo.length - 100); }
   const histOf = () => { if (!hist.has(song.id)) hist.set(song.id, { undo: [], redo: [] }); return hist.get(song.id); };
   let lenBase = 8;
   let playing = false, playRaf = 0, playEnd = 0;
@@ -3209,6 +3271,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     onChordPreview: (ns) => { const k = S.tickSec(song); const t0 = Math.min(...ns.map((n) => n.t)); playPhrase(ns.map((n) => ({ m: n.m, t: (n.t - t0) * k, v: 0.8, d: n.d * k }))); },
     onSelStart: () => refreshTools(),
     onSelTap: (x, y) => openSelMenu(x, y),
+    onPickTap: (x, y) => openPickMenu(x, y),
+    onPickChange: (n) => { if (n && !data.prefs.pickTipShown) { data.prefs.pickTipShown = true; S.save(data); toast("ピンをタップで追加・選んだピンをタップで操作"); } },
     /* スクロールで鳴らす音は、先に裏で作っておく（作り終わった音から鳴る） */
     canHear: (m) => engine.ready(m),
     warm: () => warmUp(),
@@ -3322,6 +3386,20 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   function closePop() { if (popNow) popNow.close(); }
 
+  /* 刻みを変えたとき、ます目が押しやすい高さ（26〜80px）に収まるよう、縦の間隔だけ合わせる。
+     細かい刻み（32分など）では縦に広がり、粗い刻みにもどすと縮む。横の幅と、見ている位置はそのまま */
+  function fitRows() {
+    const row = snapTicks() * data.prefs.zoom / S.PPQ;
+    /* 範囲を外れたときに合わせる高さ（刻みごと。8分は最初の見え方と同じ 36px） */
+    const target = { 6: 28, 12: 28, 24: 36 }[snapTicks()] || 48;
+    const want = row < 26 || row > 80 ? target : 0;
+    if (!want) return;
+    const z = Math.max(24, Math.min(420, Math.round(want * S.PPQ / snapTicks())));
+    if (z === data.prefs.zoom) return;
+    const sc = editor.scroller, t = sc.scrollTop / (data.prefs.zoom / S.PPQ);
+    data.prefs.zoom = z; S.save(data); editor.relayout();
+    sc.scrollTop = t * (z / S.PPQ);
+  }
   function buildLenRow() {
     const cur = LENS.find(([b]) => b === lenBase);
     const st = !Snd.instOf(song.inst).hold;
@@ -3331,7 +3409,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   $("#lenBtn").addEventListener("click", (e) => {
     popover(e.currentTarget, `<div class="pop-title fs-caption">${Snd.instOf(song.inst).hold ? "長さ" : "刻み（音符の間隔）"}</div><div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${b === lenBase ? " on" : ""}" data-v="${b}">${I.noteGlyph(b, 26)}<span class="fs-label bold">${l}音符</span></button>`).join("")}</div>`,
-      (v) => { lenBase = +v; buildLenRow(); });
+      (v) => { lenBase = +v; buildLenRow(); fitRows(); });
   });
 
   /* ============ 和音（コード） ============ */
@@ -3534,12 +3612,13 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const H = histOf(); if (!H.undo.length) return;
     H.redo.push(JSON.stringify(song.notes));
     song.notes = JSON.parse(H.undo.pop());
-    editor.clearSelection(); touch(); editor.relayout(); refreshTools(); refreshHeader();
+    editor.clearSelection(); editor.prunePicks(); touch(); editor.relayout(); refreshTools(); refreshHeader();
   }
   function redo() {
     const H = histOf(); if (!H.redo.length) return;
     H.undo.push(JSON.stringify(song.notes));
     song.notes = JSON.parse(H.redo.pop());
+    editor.prunePicks();
     touch(); editor.relayout(); refreshTools(); refreshHeader();
   }
 
@@ -3575,6 +3654,42 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       <button class="pop-item ft-tap" data-v="done">${I.icon("x", 20)}<span class="grow fs-body bold">選択を解除</span></button>`,
       (v) => selAction(v), "left");
     setTimeout(() => anchor.remove(), 0);
+  }
+  /* 選んだピンをたたいたところに、操作のメニューを出す（長さ・削除・選択を解除） */
+  function openPickMenu(x, y) {
+    const ns = editor.picks; if (!ns.length) return;
+    const same = ns.every((n) => n.d === ns[0].d) ? ns[0].d : null;
+    const anchor = document.createElement("div");
+    anchor.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:1px;height:1px;pointer-events:none`;
+    document.body.appendChild(anchor);
+    popover(anchor, `<div class="pop-title fs-caption">${ns.length}個のピン・長さ</div>
+      <div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${192 / b === same ? " on" : ""}" data-v="len:${b}">${I.noteGlyph(b, 24)}<span class="fs-label bold">${l}</span></button>`).join("")}</div>
+      <div class="pop-sep"></div>
+      <button class="pop-item danger ft-tap" data-v="delete">${I.icon("trash", 20)}<span class="grow fs-body bold">削除</span></button>
+      <button class="pop-item ft-tap" data-v="done">${I.icon("x", 20)}<span class="grow fs-body bold">選択を解除</span></button>`,
+      (v) => pickAction(v), "left");
+    setTimeout(() => anchor.remove(), 0);
+  }
+  function pickAction(v) {
+    const ns = editor.picks;
+    if (v === "done" || !ns.length) { editor.clearPicks(); return; }
+    const before = JSON.stringify(song.notes);
+    const commit = (msg) => {
+      const H = histOf(); H.undo.push(before); H.redo = []; saveHist();
+      touch(); editor.relayout(); refreshTools(); refreshHeader();
+      toast(msg, "元に戻す", () => undo());
+    };
+    if (v === "delete") {
+      const ids = new Set(ns.map((n) => n.id));
+      song.notes = song.notes.filter((n) => !ids.has(n.id));
+      editor.clearPicks();
+      commit(ns.length + "個を削除しました");
+    } else if (v.startsWith("len:")) {
+      const d = 192 / +v.slice(4);
+      if (ns.every((n) => n.d === d)) return;
+      for (const n of ns) n.d = d;
+      commit("長さを変えました");
+    }
   }
   /* 「2小節め 1拍め 〜 3小節め おわり」のように */
   function posName(t, isEnd) {
@@ -3827,7 +3942,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         ${mi("sound", "sliders", "音色", Snd.instOf(song.inst).label)}
         ${mi("export", "download", "書き出す", "MP3・動画")}
         <div class="menu-sep"></div>
-        ${mi("google", g.icon, "保存とGoogleドライブ", g.label)}
+        ${mi("google", g.icon, "バックアップ", g.label)}
         ${mi("settings", "gear", "設定")}
         <div class="menu-sep"></div>
         <button class="menu-item ft-tap" id="updBtn"><span class="ic" id="updIc">${I.icon("sync", 22)}</span><span class="grow"><span class="fs-body med" style="display:block">最新版に更新</span><span class="sub fs-caption" style="display:block" id="updSub">今は v${esc(APP_VERSION)}</span></span></button>
@@ -4067,7 +4182,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       <div class="line-row" style="margin-top:6px"><span class="grow fs-body">低いほう</span><div class="stepper"><button class="ft-tap" data-r="low" data-d="-1" aria-label="低く">${I.icon("minus", 18)}</button><span class="val fs-body" id="lowV"></span><button class="ft-tap" data-r="low" data-d="1" aria-label="高く">${I.icon("plus", 18)}</button></div></div>
       <div class="line-row"><span class="grow fs-body">高いほう</span><div class="stepper"><button class="ft-tap" data-r="high" data-d="-1" aria-label="低く">${I.icon("minus", 18)}</button><span class="val fs-body" id="highV"></span><button class="ft-tap" data-r="high" data-d="1" aria-label="高く">${I.icon("plus", 18)}</button></div></div>
       <div class="fs-caption tx-4" id="rNote"></div>
-      <div class="field-label fs-label">音の名前</div>
+      <div class="field-label fs-label">鍵盤の音名</div>
       <div class="chips" id="nmC">${[["do", "ドレミ"], ["en", "CDE"], ["none", "出さない"]].map(([k, l]) => `<button class="chip ft-tap fs-body-sm${data.prefs.names === k ? " on" : ""}" data-n="${k}">${l}</button>`).join("")}</div>
       <button class="btn btn-line btn-block ft-tap" id="helpBtn" style="margin-top:28px">${I.icon("help", 20)}<span>使い方</span></button>
     </div></div>${okFooter(true)}`, (el, L2) => {
@@ -4375,7 +4490,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     } finally { syncing = false; }
   }
   function openGoogle() {
-    const L = layer("screen", screenHeader("保存とGoogleドライブ") + `<div class="body"><div class="page" id="gBody"></div></div>`, (el, L2) => {
+    const L = layer("screen", screenHeader("バックアップ") + `<div class="body"><div class="page" id="gBody"></div></div>`, (el, L2) => {
       const body = el.querySelector("#gBody");
       G.GDrive.preload();
       const draw = () => {
@@ -4393,7 +4508,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
             ? `<button class="btn btn-primary btn-block ft-tap" data-g="sync">${I.icon("sync", 20)}<span>同期する</span></button>
                <button class="btn btn-line btn-block ft-tap" data-g="out">${I.icon("logout", 20)}<span>ログアウト</span></button>`
             : `<button class="btn btn-primary btn-block ft-tap" data-g="in">${I.icon("cloud", 20)}<span>Googleでログイン</span></button>`}
-          <button class="btn btn-line btn-block ft-tap" data-g="bk">${I.icon("file", 20)}<span>バックアップ</span></button>
+          <button class="btn btn-line btn-block ft-tap" data-g="bk">${I.icon("file", 20)}<span>ファイルにバックアップ</span></button>
           </div>`;
       };
       body.addEventListener("click", async (e) => {
@@ -4417,7 +4532,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     return new Blob([JSON.stringify({ app: "orgel-note", format: 2, savedAt: new Date().toISOString(), songs: data.songs, tombs: data.tombs, prefs: S.sharedPrefs(data.prefs), prefsAt: data.prefsAt || "" }, null, 1)], { type: "application/json" });
   }
   function openBackup() {
-    return layer("sheet", sheetHeader("バックアップ") + `<div class="sheet-body">
+    return layer("sheet", sheetHeader("ファイルにバックアップ") + `<div class="sheet-body">
       <div class="fs-body-sm tx-3">曲と設定をファイルに保存します。</div>
       <button class="btn btn-primary btn-block ft-tap" id="bkSave" style="margin-top:14px">${I.icon("download", 20)}<span>バックアップを作る</span></button>
       ${G.GDrive.clientId() ? `<button class="btn btn-soft btn-block ft-tap" id="bkDrive" style="margin-top:8px">${I.icon("cloud", 20)}<span>Googleドライブに上書き保存</span></button>` : ""}
@@ -4457,7 +4572,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const L = layer("screen", screenHeader("使い方") + `<div class="body"><div class="page help fs-body-sm">
       <h3 class="fs-body">打ち込み</h3>
       <ul><li>たたく：音符を置く／音符をたたく：消す</li>
-      <li>音符を長押し：移動</li>
+      <li>ピンを長押し：選ぶ（そのままなぞると移動）。選んでいるあいだは、ピンをタップで追加、選んだピンをタップで長さ・削除。何もない所をタップで解除</li>
       <li>音符の下端をなぞる：長さを変更</li>
       <li>2本指で広げる・つまむ：拡大・縮小</li>
       <li>画面を縦にスクロールすると、線が通った鍵盤の音が鳴ります（確認用）</li></ul>
@@ -4471,7 +4586,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       <h3 class="fs-body">再生</h3>
       <ul><li>上の2段目：先頭へ・再生・テンポ・メトロノーム（たたくとオン／オフ、長押しで音量）・音色</li></ul>
       <h3 class="fs-body">保存</h3>
-      <ul><li>上の「保存」で保存。Googleドライブとつなぐと同期されます</li></ul>
+      <ul><li>上の「保存」で保存。メニューの「バックアップ」でGoogleドライブとつなぐと同期されます</li></ul>
       <h3 class="fs-body">音が出ないとき</h3>
       <ul><li>iPhone の消音スイッチと音量を確認してください</li></ul>
     </div></div>`, (el, L2) => edgeSwipe(L2));
