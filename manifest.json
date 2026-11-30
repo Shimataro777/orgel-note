@@ -1,6 +1,6 @@
 {
   "name": "オルゴールノート",
-  "short_name": "オルゴール",
+  "short_name": "オルゴールノート",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
