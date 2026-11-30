@@ -551,6 +551,22 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   #toolRow .tool-btn, #selUndo .tool-btn { height: var(--h-sm); }
   #toolRow .tool-btn.solo { width: var(--h-sm); min-width: var(--h-sm); }
 }
+/* 上の帯と下の帯の右端を、左と同じ 8px の線にそろえる。下の帯は画面からはみ出さない
+   （長さ・和音のボタンは縮められる。字は「…」で切る） */
+.hdr .h-right { margin-right: 0; }
+#editTools > .dd { flex: 0 1 auto; min-width: 0; max-width: none; padding: 0 10px; }
+#editTools > .dd > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#toolRow { margin-left: auto; flex: none; }
+@media (max-width: 400px) {
+  #editTools > .dd { padding: 0 8px; gap: 5px; }
+  #toolRow { gap: 4px; }
+  #toolRow .tool-btn, #selUndo .tool-btn { width: 44px; min-width: 44px; }
+}
+@media (max-width: 370px) {
+  #lenBtn svg:last-child { display: none; } /* 長さのボタンの「⌃」は、とても狭い画面では省く */
+}
+/* Googleドライブの画面：説明の下にボタンを並べる */
+.g-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
 /* 横向き（高さが小さいとき）の特別ルールで、シートの幅を決め直していたのをやめる（上の決まりにまとめた） */
 @media (orientation: landscape) and (max-height: 560px) {
   .sheet { max-height: 96%; }
@@ -583,7 +599,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.7.0";
+      window.__ON_VERSION = "1.8.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -1626,6 +1642,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   function sampleSong() {
     const s = newSong("はじめての曲");
     s.bpm = 88; s.ts = [3, 4];
+    /* 見本の印。手を付けていない見本は、ほかの端末へ同期しない（端末ごとに見本がふえないように） */
+    s.sample = true; s.updatedAt = s.createdAt;
     const q = PPQ, e = PPQ / 2;
     const mel = [
       [76, 0, q], [79, q, e], [77, q + e, e], [76, 2 * q, q],
@@ -2022,7 +2040,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       c.save(); c.translate(-sx, 0);
       const P = getPrefs();
       const hW = kh, hB = Math.round(kh * 0.58);
-      const glow = (m) => { const t = lit.get(m); if (!t) return 0; const d = t - now; return d > 0 ? Math.min(1, d / 160) : 0; };
+      /* 光の強さ。再生中は 90ms ごとに光らせ直すので、消える前の 60ms だけで薄くする（ずっと 1 のまま。字がちらつかない） */
+      const glow = (m) => { const t = lit.get(m); if (!t) return 0; const d = t - now; return d > 0 ? Math.min(1, d / 60) : 0; };
       const font = "'Noto Sans JP', system-ui, sans-serif";
       for (const k of L.keys.values()) {
         if (k.black || k.x > sx + W || k.x + k.w < sx) continue;
@@ -2037,14 +2056,17 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
           const pc = k.m % 12;
           const nm = P.names === "en" ? S.EN[pc] : S.DO[pc];
           c.textAlign = "center"; c.textBaseline = "alphabetic";
+          /* 字：ふだんの色で書き、光っているぶんだけ白を重ねる（色を切りかえないので、ちらつかない） */
+          const label = (txt, base) => {
+            c.fillStyle = base; c.fillText(txt, k.x + k.w / 2, hW - 11);
+            if (a > 0) { c.globalAlpha = a; c.fillStyle = colors.th700; c.fillRect(k.x + 1, hW - 24, k.w - 2, 16); c.fillStyle = "#FFFFFF"; c.fillText(txt, k.x + k.w / 2, hW - 11); c.globalAlpha = 1; }
+          };
           if (pc === 0) {
-            c.fillStyle = a > 0.5 ? "#FFFFFF" : colors.th900;
             c.font = "700 10px " + font;
-            c.fillText(nm + S.octOf(k.m), k.x + k.w / 2, hW - 11);
+            label(nm + S.octOf(k.m), colors.th900);
           } else if (k.w >= 26) {
-            c.fillStyle = a > 0.5 ? "#FFFFFF" : "#B4B9C0";
             c.font = "500 " + (nm.length > 1 ? 8.5 : 9.5) + "px " + font;
-            c.fillText(nm, k.x + k.w / 2, hW - 11);
+            label(nm, "#B4B9C0");
           }
         }
       }
@@ -2492,7 +2514,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 })(window);
 
 /* ============================================================
-   動画：上に鍵盤。打ち込んだ音が下から上へ流れてきて、鍵盤に届くと鳴って光る
+   動画（横長 1280×720）：上に鍵盤全体（設定の音域。使っている音がはみ出すときはそこまで）。
+   打ち込んだ音が下から上へ流れてきて、鍵盤に届くと鳴って光る
    ・音は書き出しと同じものを先に作り、それを流しながら画面を録る（曲の長さだけかかる）
    ============================================================ */
 (function (G) {
@@ -2520,18 +2543,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   function makePainter(song, W, H, th) {
     const k = S.tickSec(song);
     const notes = song.notes.map((n) => ({ m: n.m, t: n.t * k, d: Math.max(0.08, n.d * k) })).sort((a, b) => a.t - b.t);
-    let lo = Math.min(...notes.map((n) => n.m), 60), hi = Math.max(...notes.map((n) => n.m), 72);
-    lo = Math.floor(lo / 12) * 12; hi = Math.ceil((hi + 1) / 12) * 12;
-    if (hi - lo < 24) hi = lo + 24;
-    if (S.isBlack(hi)) hi++;
+    /* 鍵盤全体：打ち込みの画面と同じ音域。使っている音が外にあれば、そこまで広げる */
+    let lo = Math.min(song.low || 48, ...notes.map((n) => n.m)), hi = Math.max(song.high || 96, ...notes.map((n) => n.m));
+    while (S.isBlack(lo)) lo--;
+    while (S.isBlack(hi)) hi++;
     let whites = 0;
     for (let m = lo; m <= hi; m++) if (!S.isBlack(m)) whites++;
-    const margin = W * 0.04;
+    const margin = Math.round(W * 0.025);
     const kw = (W - margin * 2) / whites;
     const L = G.Editor.keyLayout(lo, hi, kw);
-    const kbTop = H * 0.15, kbH = Math.min(H * 0.11, kw * 5.2);
+    const U = Math.min(W, H); // 字や余白の大きさの元（横長でも縦長でも同じ見え方に）
+    const kbTop = U * 0.17, kbH = Math.min(U * 0.24, kw * 5.2);
     const hitY = kbTop + kbH;
-    const speed = H * 0.22; // 1秒で動く高さ
+    const speed = (H - hitY) / 2.6; // 2.6秒先までの音が見える
     const total = notes.length ? Math.max(...notes.map((n) => n.t + n.d)) : 1;
     const font = "'Noto Sans JP', system-ui, sans-serif";
 
@@ -2543,10 +2567,10 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       c.fillStyle = bg; c.fillRect(0, hitY, W, H - hitY);
       /* 題名 */
       c.fillStyle = "#171717"; c.textAlign = "center"; c.textBaseline = "middle";
-      c.font = "700 " + Math.round(W * 0.052) + "px " + font;
-      c.fillText(song.title || "", W / 2, kbTop * 0.42);
-      c.fillStyle = "#8C8C8C"; c.font = "500 " + Math.round(W * 0.028) + "px " + font;
-      c.fillText(G.Sound.instOf(song.inst).label + "　テンポ " + song.bpm, W / 2, kbTop * 0.72);
+      c.font = "700 " + Math.round(U * 0.052) + "px " + font;
+      c.fillText(song.title || "", W / 2, kbTop * 0.4);
+      c.fillStyle = "#8C8C8C"; c.font = "500 " + Math.round(U * 0.03) + "px " + font;
+      c.fillText(G.Sound.instOf(song.inst).label + "　テンポ " + song.bpm, W / 2, kbTop * 0.74);
       c.save(); c.translate(margin, 0);
       /* 流れてくる線（小節） */
       const mt = S.measureTicks(song.ts) * k;
@@ -2591,7 +2615,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
         c.fillStyle = g; c.fill(); c.strokeStyle = "#D3D7DD"; c.lineWidth = 1; c.stroke();
         if (kk.m % 12 === 0) {
           c.fillStyle = a > 0 ? "#FFFFFF" : "#A3A3A3"; c.textAlign = "center"; c.textBaseline = "alphabetic";
-          c.font = "700 " + Math.max(9, Math.round(kw * 0.36)) + "px " + font;
+          c.font = "700 " + Math.max(10, Math.round(Math.min(kw * 0.4, U * 0.026))) + "px " + font;
           c.fillText("C" + S.octOf(kk.m), kk.x + kk.w / 2, kbTop + hW - kw * 0.3);
         }
       }
@@ -2615,8 +2639,12 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       c.restore();
       /* 進み具合 */
       const p = Math.max(0, Math.min(1, t / total));
-      c.fillStyle = "#EEF0F2"; rr(c, margin, H - H * 0.045, W - margin * 2, 4, 2); c.fill();
-      c.fillStyle = th[700]; rr(c, margin, H - H * 0.045, (W - margin * 2) * p, 4, 2); c.fill();
+      /* 下の端：流れてくる音符を白でぼかして、進み具合の線を見やすく */
+      const fade = c.createLinearGradient(0, H - U * 0.1, 0, H - U * 0.055);
+      fade.addColorStop(0, "rgba(255,255,255,0)"); fade.addColorStop(1, "#FFFFFF");
+      c.fillStyle = fade; c.fillRect(0, H - U * 0.1, W, U * 0.045); c.fillStyle = "#FFFFFF"; c.fillRect(0, H - U * 0.055, W, U * 0.055);
+      c.fillStyle = "#EEF0F2"; rr(c, margin, H - U * 0.04, W - margin * 2, 4, 2); c.fill();
+      c.fillStyle = th[700]; rr(c, margin, H - U * 0.04, (W - margin * 2) * p, 4, 2); c.fill();
     };
   }
 
@@ -2855,19 +2883,38 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     return { songs, tombs };
   }
 
+  /* 中身の指紋（同じ中身なら同じ値）。変わっていないときに、読み書きを省くため */
+  function hashOf(o) {
+    const str = JSON.stringify(o);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(36) + ":" + str.length;
+  }
+  const coreOf = (d) => ({ songs: d.songs || [], tombs: d.tombs || {}, prefs: d.prefs || null, prefsAt: d.prefsAt || "" });
+  /* 同期：ドライブの曲と手元の曲を混ぜて、両方を同じにする。
+     ・ドライブのファイルの更新時刻と手元の指紋が前回と同じなら、何もしない（1回の問い合わせだけ。何度呼んでも軽い）
+     ・混ぜた結果がドライブと同じなら、書きこまない
+     戻り値：混ぜた結果（何もしなかったときは null） */
   async function sync(getLocal, applyMerged) {
+    let st0 = readState();
+    const lh0 = hashOf(coreOf(getLocal()));
+    if (st0.dataId && st0.lastRemoteModified && st0.lastLocalHash === lh0) {
+      try {
+        const m = await json(API + "/files/" + encodeURIComponent(st0.dataId) + "?fields=id,modifiedTime,trashed");
+        if (m && !m.trashed && m.modifiedTime === st0.lastRemoteModified) { st0.lastSync = Date.now(); writeState(st0); return null; }
+      } catch (e) { if (e.kind !== "notfound") throw e; }
+    }
     const st = await ensureFolders();
-    let file = st.dataId ? { id: st.dataId } : await findFile(DATA, st.folder);
+    let file = null;
+    if (st.dataId) {
+      try { const m = await json(API + "/files/" + encodeURIComponent(st.dataId) + "?fields=id,modifiedTime,trashed"); if (m && !m.trashed) file = m; }
+      catch (e) { if (e.kind !== "notfound") throw e; }
+    }
+    if (!file) file = await findFile(DATA, st.folder);
     let remote = { songs: [], tombs: {} };
     if (file) {
-      try {
-        const txt = await (await call(API + "/files/" + encodeURIComponent(file.id) + "?alt=media")).text();
-        remote = JSON.parse(txt || "{}");
-      } catch (e) {
-        if (e.kind === "notfound") { file = await findFile(DATA, st.folder); if (file) remote = JSON.parse(await (await call(API + "/files/" + encodeURIComponent(file.id) + "?alt=media")).text() || "{}"); }
-        else if (e instanceof SyntaxError) remote = { songs: [], tombs: {} };
-        else throw e;
-      }
+      try { remote = JSON.parse((await (await call(API + "/files/" + encodeURIComponent(file.id) + "?alt=media")).text()) || "{}"); }
+      catch (e) { if (e instanceof SyntaxError) remote = { songs: [], tombs: {} }; else throw e; }
     }
     const local = getLocal();
     const merged = merge(local.songs, local.tombs, remote);
@@ -2876,10 +2923,18 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     merged.prefs = local.prefs && lAt >= rAt ? local.prefs : remote.prefs || local.prefs || null;
     merged.prefsAt = lAt >= rAt ? lAt : rAt;
     applyMerged(merged);
-    /* ドライブには1つのファイルを上書きで持つ（記録はたまらない） */
-    const text = JSON.stringify({ app: "orgel-note", format: 2, savedAt: new Date().toISOString(), songs: merged.songs, tombs: merged.tombs, prefs: merged.prefs, prefsAt: merged.prefsAt });
-    const up = await uploadText(DATA, text, st.folder, file && file.id);
-    const s2 = readState(); s2.dataId = up.id; s2.lastSync = Date.now(); writeState(s2);
+    /* ドライブには1つのファイルを上書きで持つ（記録はたまらない）。中身が同じなら書かない */
+    let modified = file ? file.modifiedTime : "";
+    const remoteSame = file && hashOf(coreOf(remote)) === hashOf(coreOf(merged));
+    let id = file && file.id;
+    if (!remoteSame) {
+      const text = JSON.stringify({ app: "orgel-note", format: 2, savedAt: new Date().toISOString(), songs: merged.songs, tombs: merged.tombs, prefs: merged.prefs, prefsAt: merged.prefsAt });
+      const up = await uploadText(DATA, text, st.folder, id);
+      id = up.id; modified = up.modifiedTime || "";
+    }
+    const s2 = readState();
+    Object.assign(s2, { dataId: id, lastSync: Date.now(), lastRemoteModified: modified, lastLocalHash: hashOf(coreOf(getLocal())) });
+    writeState(s2);
     return merged;
   }
   /* 書き出し：同じ名前のファイルがあれば上書きする（同じ曲を何度書き出してもたまらない） */
@@ -3005,7 +3060,6 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       <div class="bar" id="editTools">
         <button class="dd ft-tap" id="lenBtn" aria-haspopup="menu" aria-label="置く音符の長さ"></button>
         <button class="dd ft-tap" id="modeBtn" aria-pressed="false" aria-label="和音で置く"></button>
-        <span class="grow"></span>
         <div id="toolRow" class="row"></div>
       </div>
       <div class="bar hidden" id="selPanel">
@@ -3066,6 +3120,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   }
   function saveSong(quiet) {
     song.updatedAt = S.nowIso();
+    delete song.sample;
     const i = data.songs.findIndex((x) => x.id === song.id);
     if (i >= 0) data.songs[i] = clone(song); else data.songs.push(clone(song));
     data.prefs.lastSong = song.id;
@@ -4026,8 +4081,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     if (!song.notes.length) { toast("まだ音符がありません"); return; }
     const prog = progressDialog("動画を作っています", "この画面を開いたままにしてください。曲の長さだけ時間がかかります。");
     const pv = document.createElement("canvas");
-    pv.width = 180; pv.height = 320;
-    pv.style.cssText = "display:block;margin:0 auto 14px;border-radius:12px;border:1px solid var(--color-border);width:135px;height:240px";
+    pv.width = 384; pv.height = 216;
+    pv.style.cssText = "display:block;margin:0 auto 14px;border-radius:12px;border:1px solid var(--color-border);width:100%;max-width:288px;aspect-ratio:16/9;height:auto";
     prog.el.querySelector(".slot").appendChild(pv);
     const ctl = new AbortController();
     const watch = setInterval(() => { if (prog.aborted) ctl.abort(); }, 200);
@@ -4036,7 +4091,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       if (prog.aborted) return;
       prog.set(0.25, "録画しています（音も入ります）");
       const th = S.themeOf(data.prefs.theme).vars;
-      const res = await G.Video.record({ song, audioBuf: buf, th, W: 720, H: 1280, preview: pv, signal: ctl.signal, onProgress: (p) => prog.set(0.25 + p * 0.75) });
+      const res = await G.Video.record({ song, audioBuf: buf, th, W: 1280, H: 720, preview: pv, signal: ctl.signal, onProgress: (p) => prog.set(0.25 + p * 0.75) });
       if (!res) return;
       prog.close();
       deliver([{ blob: res.blob, name: fileBase() + "." + res.ext }], "動画ができました", res.ext.toUpperCase() + "・" + (res.blob.size / 1048576).toFixed(1) + "MB");
@@ -4046,31 +4101,21 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   /* できあがったファイルを渡す */
   function deliver(files, title, sub) {
     const canShare = !!(navigator.canShare && navigator.canShare({ files: files.map((f) => new File([f.blob], f.name, { type: f.blob.type })) }));
-    const hasG = !!G.GDrive.clientId();
     layer("sheet", sheetHeader(title) + `<div class="sheet-body">
       <div class="note-box fs-body-sm" style="display:flex;align-items:center;gap:10px">${I.icon("check", 20)}<span class="grow">${files.map((f) => esc(f.name)).join("<br>")}<span class="tx-3" style="display:block">${esc(sub)}</span></span></div>
       ${files[0].blob.type.startsWith("image/") ? `<img src="${URL.createObjectURL(files[0].blob)}" style="display:block;width:100%;max-height:300px;object-fit:contain;margin-top:12px;border-radius:10px;border:1px solid var(--color-border);background:#FFF" alt="">` : ""}
       ${files[0].blob.type.startsWith("audio/") ? `<audio controls src="${URL.createObjectURL(files[0].blob)}" style="width:100%;margin-top:12px"></audio>` : ""}
       ${files[0].blob.type.startsWith("video/") ? `<video controls playsinline src="${URL.createObjectURL(files[0].blob)}" style="display:block;width:100%;max-height:340px;margin-top:12px;border-radius:10px;background:#000"></video>` : ""}
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-        ${canShare ? `<button class="btn btn-primary btn-block ft-tap" data-a="share">${I.icon("share", 20)}<span>共有</span></button>` : ""}
-        <button class="btn ${canShare ? "btn-soft" : "btn-primary"} btn-block ft-tap" data-a="dl">${I.icon("download", 20)}<span>ダウンロード</span></button>
-        ${hasG ? `<button class="btn btn-soft btn-block ft-tap" data-a="g">${I.icon("cloud", 20)}<span>Googleドライブに保存</span></button>` : ""}
-      </div>
+      <!-- 保存は1つのボタンだけ。iPhone などでは「写真に保存」「ファイルに保存」などを選べる画面が開く。開けない端末では、そのままダウンロード -->
+      <button class="btn btn-primary btn-block ft-tap" data-a="${canShare ? "share" : "dl"}" style="margin-top:14px">${I.icon(canShare ? "share" : "download", 20)}<span>保存する</span></button>
     </div>`, (el) => {
       el.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-a]"); if (!b) return;
         const a = b.dataset.a;
         if (a === "share") {
-          try { await navigator.share({ files: files.map((f) => new File([f.blob], f.name, { type: f.blob.type })), title: song.title }); } catch (er) { /* 閉じた */ }
+          try { await navigator.share({ files: files.map((f) => new File([f.blob], f.name, { type: f.blob.type })) }); } catch (er) { /* 閉じた */ }
         }
         if (a === "dl") for (const f of files) { const u = URL.createObjectURL(f.blob); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
-        if (a === "g") {
-          if (!(await ensureLogin())) return;
-          b.disabled = true; b.querySelector("span").textContent = "保存中…";
-          try { for (const f of files) await G.GDrive.saveExport(f.name, f.blob); b.querySelector("span").textContent = "保存しました"; toast("Googleドライブに保存しました"); }
-          catch (er) { b.disabled = false; b.querySelector("span").textContent = "Googleドライブに保存"; toast(er.message || "保存できませんでした"); }
-        }
       });
     });
   }
@@ -4097,16 +4142,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     if (!G.GDrive.clientId() || !G.GDrive.storedToken()) return;
     clearTimeout(syncT); syncT = setTimeout(() => runSync(false), ms || 4000);
   }
+  /* 手を付けていない見本の曲（同期しない） */
+  const pristineSample = (s) => !!(s && s.sample && s.updatedAt === s.createdAt);
   async function runSync(loud) {
     if (syncing || !G.GDrive.storedToken()) return false;
     syncing = true;
     try {
-      await G.GDrive.sync(() => ({ songs: data.songs, tombs: data.tombs, prefs: S.sharedPrefs(data.prefs), prefsAt: data.prefsAt || "" }), (m) => {
-        if (m.prefs && m.prefsAt && m.prefsAt > (data.prefsAt || "")) { Object.assign(data.prefs, m.prefs); data.prefsAt = m.prefsAt; data._prefsSig = JSON.stringify(S.sharedPrefs(data.prefs)); buildLenRow(); refreshChordBtn(); editor.relayout(); }
+      await G.GDrive.sync(() => ({ songs: data.songs.filter((s) => !pristineSample(s)), tombs: data.tombs, prefs: S.sharedPrefs(data.prefs), prefsAt: data.prefsAt || "" }), (m) => {
+        if (m.prefs && m.prefsAt && m.prefsAt > (data.prefsAt || "")) { Object.assign(data.prefs, m.prefs); if (!S.THEMES.some((t) => t.key === data.prefs.theme)) data.prefs.theme = "sky"; setTheme(data.prefs.theme); data.prefsAt = m.prefsAt; data._prefsSig = JSON.stringify(S.sharedPrefs(data.prefs)); buildLenRow(); refreshChordBtn(); editor.relayout(); }
         const curId = song.id;
         data.songs = m.songs.map(S.fixSong).filter(Boolean);
         data.tombs = m.tombs;
-        if (!data.songs.length) data.songs.push(S.newSong());
+        /* ドライブに曲が無いときは、手元の見本をそのまま残す */
+        if (!data.songs.length) { const smp = song && pristineSample(song) ? clone(song) : S.sampleSong(); data.songs.push(smp); }
         const again = data.songs.find((s) => s.id === curId);
         S.save(data, true);
         if (again) {
@@ -4136,19 +4184,21 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
             <span style="width:52px;height:52px;border-radius:16px;background:var(--th-50);color:var(--th-900);display:flex;align-items:center;justify-content:center">${I.icon(on ? "cloudOk" : "cloud", 28)}</span>
             <div class="grow"><div class="fs-subhead bold">${on ? "つながっています" : st.email ? "ログインが切れています" : "つないでいません"}</div><div class="fs-caption tx-4">${esc(st.email || "Googleアカウントでログインします")}${st.lastSync ? "・" + esc(ago(st.lastSync)) : ""}</div></div>
           </div>
+          <div class="help fs-body-sm">
+            <h3 class="fs-body" style="margin-top:4px">しくみ</h3>
+            <ul>
+              <li>保存した曲と設定を、Googleドライブの「オルゴールノート」フォルダに同期します</li>
+              <li>同じGoogleアカウントでつないだ端末どうしで、同じ曲を編集できます。開いているあいだは自動でそろえます</li>
+              <li>同じ曲を2台で直したときは、あとから保存したほうを残します</li>
+              <li>このアプリが作ったファイルだけを使います</li>
+            </ul>
+          </div>
+          <div class="g-acts">
           ${!cid ? `<div class="warn-box fs-body-sm">このアプリにGoogleのクライアントIDが入っていません。index.html の <b>window.__MT_GOOGLE_CLIENT_ID</b> に、My手帳 と同じIDを入れてください。</div>` : on
             ? `<button class="btn btn-primary btn-block ft-tap" data-g="sync">${I.icon("sync", 20)}<span>同期する</span></button>
-               <button class="btn btn-line btn-block ft-tap" data-g="out" style="margin-top:8px">${I.icon("logout", 20)}<span>ログアウト</span></button>`
+               <button class="btn btn-line btn-block ft-tap" data-g="out">${I.icon("logout", 20)}<span>ログアウト</span></button>`
             : `<button class="btn btn-primary btn-block ft-tap" data-g="in">${I.icon("cloud", 20)}<span>Googleでログイン</span></button>`}
-          <button class="btn btn-line btn-block ft-tap" data-g="bk" style="margin-top:24px">${I.icon("file", 20)}<span>バックアップ</span></button>
-          <div class="help fs-body-sm" style="margin-top:22px">
-            <h3 class="fs-body">しくみ</h3>
-            <ul>
-              <li>保存した曲を「オルゴールノート」フォルダに同期</li>
-              <li>書き出したファイルとバックアップは「書き出し」フォルダへ（同じ名前は上書き）</li>
-              <li>このアプリが作ったファイルだけを使います</li>
-              <li>同じ曲を2台で編集したときは新しいほうを残します</li>
-            </ul>
+          <button class="btn btn-line btn-block ft-tap" data-g="bk">${I.icon("file", 20)}<span>バックアップ</span></button>
           </div>`;
       };
       body.addEventListener("click", async (e) => {
@@ -4257,6 +4307,19 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     if (document.hidden) { if (playing) stopPlay(); S.save(data, true); writeDraft(true); }
     else if (G.GDrive.storedToken()) runSync(false);
   });
+  /* 同じGoogleアカウントの端末どうしで、同じように編集できるように：
+     開いているあいだは 45 秒ごと・ネットにつながり直したときにも同期する（変わっていなければ問い合わせ1回だけ） */
+  let askedRelogin = false;
+  setInterval(() => {
+    if (document.hidden || !G.GDrive.clientId()) return;
+    if (G.GDrive.storedToken()) { runSync(false); return; }
+    /* ログインの期限（約1時間）が切れたら、一度だけそっと知らせる */
+    if (G.GDrive.state().email && !askedRelogin && !layers.length) {
+      askedRelogin = true;
+      toast("Googleのログインが切れました", "ログイン", async () => { if (await ensureLogin()) { askedRelogin = false; runSync(true); } });
+    }
+  }, 45000);
+  window.addEventListener("online", () => { if (G.GDrive.storedToken()) runSync(false); });
   window.addEventListener("pagehide", () => { S.save(data, true); writeDraft(true); });
 
   /* ============ はじめ ============ */
@@ -4301,7 +4364,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     }, pendingDraft ? 2500 : 900);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => editor.draw());
-  G.App = { data, get song() { return song; }, engine, editor, openSound, openTempo, openMenu, openExport, openSettings, openSongs, openGoogle, openHelp, openChord, togglePlay };
+  G.App = { data, get song() { return song; }, engine, editor, openSound, openTempo, openMenu, openExport, openSettings, openSongs, openGoogle, openHelp, openChord, openSelPanel, openBackup, refreshTools, togglePlay, runSync, saveSong };
 })(window);
 
     </script>
