@@ -513,7 +513,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.3.0";
+      window.__ON_VERSION = "1.3.1";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -1680,6 +1680,19 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
   }
 
   /* 鍵盤の並び。白鍵は同じ幅、黒鍵は白鍵の境目にまたがる */
+  /* まるい端の棒（ピン）。短い辺の半分を半径にした、きれいなカプセル形 */
+  function capsule(ctx, x, y, w, h) {
+    const r = Math.min(w, h) / 2;
+    ctx.beginPath();
+    if (w >= h) {
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5);
+    } else {
+      ctx.moveTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h - r);
+      ctx.arc(x + r, y + h - r, r, 0, Math.PI); ctx.lineTo(x, y + r);
+    }
+    ctx.closePath();
+  }
   function keyLayout(low, high, W) {
     const keys = new Map();
     const bw = Math.round(W * 0.6);
@@ -1769,7 +1782,9 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     /* 弾いて鳴らす楽器（オルゴール・鉄琴など）は、音の長さを持たない。音符はみな同じ大きさの「ピン」で描く */
     const strike = () => !!(opts.strike && opts.strike());
     const PIN_H = 18;
-    const noteH = (n) => (strike() ? PIN_H : Math.max(4, n.d * ppt));
+    /* ピンの高さ：刻みのます目に収まる大きさ（14〜22pt）。上下に少しすき間を残す */
+    const pinH = (n) => Math.max(14, Math.min(22, n.d * ppt - 3)) + 1.5 + 0 * PIN_H;
+    const noteH = (n) => (strike() ? pinH(n) : Math.max(4, n.d * ppt));
 
     /* ---------------- 描く ---------------- */
     /* 描く。画面の更新の合図（requestAnimationFrame）が来ないときも、少し待って描く */
@@ -1828,38 +1843,68 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       const P = getPrefs();
       c.font = "700 10px 'Noto Sans JP', system-ui, sans-serif";
       c.textAlign = "center"; c.textBaseline = "top";
+      /* 音の名前を、枠の中にきれいに収める（字の実際の形で上下左右のまん中にそろえる。♯ は小さく右上に） */
+      const FONT = "'Noto Sans JP', system-ui, sans-serif";
+      const drawLabel = (nm, bx, by, bw, bh, top) => {
+        const sharp = nm.includes("#");
+        const base = nm.replace("#", "");
+        c.textAlign = "left"; c.textBaseline = "alphabetic"; // 測る前にそろえる（上ぞろえのままだと高さが狂う）
+        let fs = Math.min(11, bh * 0.58);
+        let mb, ms, wb, ws;
+        const measure = () => {
+          c.font = "700 " + fs + "px " + FONT; mb = c.measureText(base);
+          wb = (mb.actualBoundingBoxLeft || 0) + (mb.actualBoundingBoxRight || mb.width);
+          c.font = "700 " + fs * 0.72 + "px " + FONT; ms = sharp ? c.measureText("♯") : null;
+          ws = sharp ? (ms.actualBoundingBoxLeft || 0) + (ms.actualBoundingBoxRight || ms.width) + 0.5 : 0;
+        };
+        measure();
+        while (wb + ws > bw - 3 && fs > 5.5) { fs -= 0.25; measure(); }
+        if (wb + ws > bw - 1) return; // どうしても入らないときは出さない
+        const asc = mb.actualBoundingBoxAscent || fs * 0.8, desc = mb.actualBoundingBoxDescent || 0;
+        const left = bx + (bw - (wb + ws)) / 2;
+        const baseY = top ? by + 4 + asc : by + bh / 2 + (asc - desc) / 2;
+        c.textAlign = "left"; c.textBaseline = "alphabetic";
+        c.font = "700 " + fs + "px " + FONT;
+        c.fillText(base, left + (mb.actualBoundingBoxLeft || 0), baseY);
+        if (sharp) {
+          c.font = "700 " + fs * 0.72 + "px " + FONT;
+          c.fillText("♯", left + wb + 0.5 + (ms.actualBoundingBoxLeft || 0), baseY - asc * 0.38);
+        }
+      };
       const drawNote = (n) => {
         const k = L.keys.get(n.m);
         if (!k) return;
-        const y = n.t * ppt, h = noteH(n);
+        const st = strike();
+        const y = n.t * ppt + (st ? 1.5 : 0), h = noteH(n) - (st ? 1.5 : 0);
         if (y > y1 || y + h < y0 || k.x > sx + vw || k.x + k.w < sx) return;
-        const inset = k.black ? 1 : 3;
-        let x = k.x + inset, w = k.w - inset * 2;
+        /* 横の位置：白鍵は左右に 4pt、黒鍵は 1.5pt のすき間。どの列でも中心がそろう */
+        const inset = k.black ? 1.5 : st ? 4 : 3;
+        const x = k.x + inset, w = k.w - inset * 2;
         const on = litNotes.has(n.id);
         const sel = n.id === selected;
         const ft = fresh.get(n.id);
         let sc = 1;
         if (ft) { const p = Math.min(1, (now - ft) / 240); sc = 0.7 + 0.3 * (1 - Math.pow(1 - p, 3)); if (p >= 1) fresh.delete(n.id); }
-        const hh = Math.max(3, h - 1.5);
+        const hh = st ? h : Math.max(3, h - 1.5);
         c.save();
         if (sc !== 1) { c.translate(x + w / 2, y + hh / 2); c.scale(sc, sc); c.translate(-(x + w / 2), -(y + hh / 2)); }
         if (on) { c.shadowColor = colors.th600; c.shadowBlur = 12; }
-        rr(c, x, y + 0.5, w, hh, strike() ? Math.min(9, w / 2, hh / 2) : Math.min(6, w / 3));
+        if (st) capsule(c, x, y, w, hh); else rr(c, x, y + 0.5, w, hh, Math.min(6, w / 3));
         c.fillStyle = on ? colors.th950 : k.black ? colors.th900 : colors.th700;
         c.fill();
         c.shadowBlur = 0;
-        if (sel) { c.lineWidth = 2; c.strokeStyle = colors.th950; rr(c, x - 1.5, y - 1, w + 3, hh + 3, Math.min(7, w / 3 + 1)); c.stroke(); }
-        /* 音の名前（入るときだけ） */
-        if (P.names !== "none" && hh >= 16 && w >= 18) {
-          c.fillStyle = "rgba(255,255,255,.92)";
-          const nm = P.names === "en" ? S.EN[n.m % 12].replace("#", "♯") : S.DO[n.m % 12].replace("#", "♯");
-          c.font = (nm.length > 2 ? "700 8.5px" : "700 10px") + " 'Noto Sans JP', system-ui, sans-serif";
-          c.fillText(nm, x + w / 2, y + 3.5);
+        if (sel) { c.lineWidth = 2; c.strokeStyle = colors.th950; if (st) capsule(c, x - 2, y - 2, w + 4, hh + 4); else rr(c, x - 1.5, y - 1, w + 3, hh + 3, Math.min(7, w / 3 + 1)); c.stroke(); }
+        /* 音の名前 */
+        if (P.names !== "none" && hh >= 13 && w >= 14) {
+          c.fillStyle = "rgba(255,255,255,.95)";
+          const nm = P.names === "en" ? S.EN[n.m % 12] : S.DO[n.m % 12];
+          drawLabel(nm, x, y + (st ? 0 : 0.5), w, st || hh < 26 ? hh : 18, !st && hh >= 26);
         }
         /* 長さを変えるつまみ（選んでいる音符だけ） */
-        if (sel && hh >= 14 && !strike()) { c.fillStyle = "rgba(255,255,255,.95)"; rr(c, x + w / 2 - 7, y + hh - 5, 14, 3, 1.5); c.fill(); }
+        if (sel && hh >= 14 && !st) { c.fillStyle = "rgba(255,255,255,.95)"; rr(c, x + w / 2 - 7, y + hh - 5, 14, 3, 1.5); c.fill(); }
         c.restore();
       };
+
       for (const n of song.notes) if (!S.isBlack(n.m)) drawNote(n);
       for (const n of song.notes) if (S.isBlack(n.m)) drawNote(n);
       /* 選んだ範囲（横いっぱいの帯。上下の線をつまんで広げる） */
