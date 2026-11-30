@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <title>オルゴールノート</title>
-    <meta name="description" content="オルゴールのメロディーを打ち込んで、聴いて、楽譜や動画にするアプリ" />
+    <meta name="description" content="オルゴールのメロディーを打ち込んで、聴いて、音声や動画にするアプリ" />
     <meta name="theme-color" content="#FFFFFF" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -241,10 +241,6 @@ input[type=range].slider::-moz-range-thumb { width: 26px; height: 26px; border-r
 .song-item .ic { width: 42px; height: 42px; border-radius: 12px; background: var(--th-50); color: var(--th-900); display: flex; align-items: center; justify-content: center; flex: none; }
 .song-item.cur .ic { background: var(--th-800); color: #FFF; }
 
-/* 楽譜 */
-.score-body { background: var(--color-canvas); }
-.score-page { background: #FFF; margin: 12px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
-.score-page canvas { display: block; width: 100%; }
 
 /* 小さなお知らせ */
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 120px); transform: translateX(-50%); z-index: 90; background: rgba(23,23,23,.9); color: #FFF; padding: 10px 16px; border-radius: 14px; max-width: calc(100% - 40px); display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.4); }
@@ -513,14 +509,14 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "1.3.2";
+      window.__ON_VERSION = "1.5.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
       window.__hideSplash = function () {
         var sp = document.getElementById("app-splash");
         if (!sp) return;
-        var wait = Math.max(0, 2000 - (Date.now() - window.__splashAt));
+        var wait = Math.max(0, 900 - (Date.now() - window.__splashAt));
         setTimeout(function () {
           sp.style.opacity = "0";
           setTimeout(function () { sp.remove(); }, 360);
@@ -531,8 +527,6 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
          このアプリを置く場所（https://〜.github.io）が、Google Cloud の「承認済みの JavaScript 生成元」に入っている必要がある -->
     <script>window.__MT_GOOGLE_CLIENT_ID = "1082953760920-mrhnkl0va5dhbte76nt39sjhpe3g57ua.apps.googleusercontent.com";</script>
     <script>
-/* 楽譜の記号の形（FreeSerif より。GPL＋フォント例外） */
-window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z","b":[120,-291,542,900]},"fclef":{"d":"M564 704Q582 704 594.5 691.0Q607 678 607.0 661.0Q607 644 593.0 631.0Q579 618 563 618Q521 618 521 663Q521 681 534.0 692.5Q547 704 564 704ZM607 469Q607 450 594.0 437.0Q581 424 564 424Q521 424 521 469Q521 485 533.5 498.0Q546 511 564.0 511.0Q582 511 594.5 497.0Q607 483 607 469ZM285 757Q366 757 421.0 701.5Q476 646 476 569Q476 531 465.5 495.0Q455 459 432.0 426.5Q409 394 386.0 367.0Q363 340 326.0 313.0Q289 286 264.0 267.5Q239 249 196.5 226.0Q154 203 135.5 193.5Q117 184 80 166L75 182Q76 183 102.0 200.0Q128 217 144.0 227.5Q160 238 191.5 263.0Q223 288 244.0 309.5Q265 331 291.5 363.5Q318 396 334.0 427.0Q350 458 361.5 498.0Q373 538 373 578Q373 735 262 735Q225 735 199.0 725.5Q173 716 161.5 702.0Q150 688 145.0 677.5Q140 667 140 659Q140 644 160 644Q168 644 179.0 647.5Q190 651 194 651Q221 651 239.0 634.0Q257 617 257 592Q257 563 235.0 544.0Q213 525 183 525Q144 525 119.0 548.0Q94 571 94 607Q94 673 150.5 715.0Q207 757 285 757Z","b":[75,166,607.0,757]},"sharp":{"d":"M365 24 319 6V-193L275 -209V-10L138 -63V-262L94 -279V-80L50 -96V0L94 17V262L50 245V341L94 358V589L138 606V376L275 429V659L319 675V446L365 464V366L319 348V104L365 122ZM275 88V332L138 279V34Z","b":[50,-279,365,675]},"flat":{"d":"M222 441Q275 441 302.0 408.0Q329 375 329 317Q329 273 299.5 234.0Q270 195 192.5 117.0Q115 39 56 -34V783L99 802V402Q148 441 222 441ZM232 308Q232 373 183 373Q159 373 134.5 358.5Q110 344 99 319V87Q159 155 195.5 214.5Q232 274 232 308Z","b":[56,-34,329,802]},"natural":{"d":"M324 -273 280 -290V3L56 -87V656L99 675V344L324 433ZM280 93V328L99 254V19Z","b":[56,-290,324,675]},"qrest":{"d":"M55 208Q55 242 77.5 260.0Q100 278 130 278Q150 278 178 267L65 415Q145 487 145 544Q145 589 91 658H136L264 502Q181 404 181 356Q181 310 259 217L243 194Q203 217 176 217Q140 217 140.0 173.0Q140 129 179 84L165 62Q55 144 55 208Z","b":[55,62,264,658]},"erest":{"d":"M136 443Q152 443 175.0 466.5Q198 490 213 511H234L138 166H101L173 426Q126 402 97.0 402.0Q68 402 43.5 422.5Q19 443 19 473Q19 495 35.0 513.5Q51 532 79 532Q106 532 122.0 513.5Q138 495 138 473Q138 458 131 445Q135 443 136 443Z","b":[19,166,234,532]},"srest":{"d":"M189 443Q205 443 229.0 467.0Q253 491 265 511H287L138 -23H101L173 237Q126 213 97.0 213.0Q68 213 43.5 233.5Q19 254 19 284Q19 306 35.0 324.5Q51 343 79 343Q106 343 122.0 324.5Q138 306 138 284Q138 269 131 256Q135 254 136 254Q155 254 189 291L226 425Q181 402 149 402Q121 402 96.0 422.0Q71 442 71 472Q71 498 88.5 514.5Q106 531 130 531Q155 531 172.5 514.0Q190 497 190 472Q190 457 184 445Q188 443 189 443Z","b":[19,-23,287,531]},"trest":{"d":"M240 631Q257 631 280.0 654.0Q303 677 317 699H339L138 -23H101L173 237Q126 213 97.0 213.0Q68 213 43.5 233.5Q19 254 19 284Q19 306 35.0 324.5Q51 343 79 343Q106 343 122.0 324.5Q138 306 138 284Q138 269 131 256Q135 254 136 254Q155 254 189 291L226 425Q181 402 149 402Q121 402 96.0 422.0Q71 442 71 472Q71 498 88.5 514.5Q106 531 130 531Q155 531 172.5 514.0Q190 497 190 472Q190 457 184 445Q188 443 189 443Q208 443 240 478L277 613Q229 590 202 590Q174 590 149.0 610.5Q124 631 124 661Q124 685 140.5 702.5Q157 720 183 720Q208 720 225.0 703.5Q242 687 242 661Q242 646 236 634Q239 631 240 631Z","b":[19,-23,339,720]},"flag8":{"d":"M128 177Q133 188 144.5 212.0Q156 236 160.0 245.0Q164 254 171.0 272.0Q178 290 180.5 301.5Q183 313 185.5 329.0Q188 345 188 361Q188 428 138.5 485.5Q89 543 24 547H0V767H23Q32 709 56.0 663.0Q80 617 107.5 587.5Q135 558 161.0 529.5Q187 501 204.5 462.5Q222 424 222 376Q222 291 151 177Z","b":[0,177,222,767]}};
 
 /* 線のアイコン（絵文字は使わない）。24×24・線の太さ2 */
 (function (G) {
@@ -557,7 +551,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     zoomIn: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
     zoomOut: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>',
-    score: '<path d="M3 6h18M3 10h18M3 14h18M3 18h18" stroke-width="1.4"/><ellipse cx="9" cy="16" rx="2.2" ry="1.6" fill="currentColor" stroke="none" transform="rotate(-20 9 16)"/><path d="M11 16V5"/><ellipse cx="16" cy="12" rx="2.2" ry="1.6" fill="currentColor" stroke="none" transform="rotate(-20 16 12)"/><path d="M18 12V3.5"/>',
     note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
     download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
     share: '<path d="M12 3v13"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
@@ -1588,7 +1581,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     return s;
   }
 
-  const defaultPrefs = () => ({ theme: "sky", keyW: 34, zoom: 72, names: "do", metro: false, flats: false, lastSong: "" });
+  const defaultPrefs = () => ({ theme: "sky", keyW: 34, zoom: 72, names: "do", metro: false, lastSong: "" });
 
   function load() {
     let data = null;
@@ -1616,7 +1609,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
   }
   let saveT = 0;
   /* 端末をまたいで持ち運ぶ設定（端末ごとのもの＝最後に開いた曲などは入れない） */
-  const SHARED_PREFS = ["keyW", "zoom", "names", "metro", "flats", "mySounds", "chord", "chordRecent"];
+  const SHARED_PREFS = ["keyW", "zoom", "names", "metro", "mySounds", "chord", "chordRecent"];
   const sharedPrefs = (p) => { const o = {}; for (const k of SHARED_PREFS) if (p[k] !== undefined) o[k] = p[k]; return o; };
   function save(data, now) {
     /* 設定が変わったら、その時刻を覚えておく（同期で新しいほうを残すため） */
@@ -1779,9 +1772,12 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     /* 紙の上に少しすき間を取る（鍵盤のすぐ下の音符を、指で押しやすく） */
     const TOP = 14;
     const offX = () => GUT + Math.max(0, (vw - GUT - L.width) / 2); // 鍵盤が画面より狭いときはまん中に
-    /* 音符の表示は全楽器共通（ピアノと同じ）。高さは長さに比例するので、ズームしても同じ長さの音符は同じ大きさ */
-    const strike = () => false;
-    const noteH = (n) => Math.max(4, n.d * ppt);
+    /* 弾いて鳴らす楽器（オルゴール・鉄琴など）は、音の長さを持たない。音符はみな同じ大きさの「ピン」で描く */
+    const strike = () => !!(opts.strike && opts.strike());
+    const PIN_H = 18;
+    /* ピンの高さ：刻みのます目に収まる大きさ（14〜22pt）。上下に少しすき間を残す */
+    const pinH = (n) => Math.max(14, Math.min(22, n.d * ppt - 3)) + 1.5 + 0 * PIN_H;
+    const noteH = (n) => (strike() ? pinH(n) : Math.max(4, n.d * ppt));
 
     /* ---------------- 描く ---------------- */
     /* 描く。画面の更新の合図（requestAnimationFrame）が来ないときも、少し待って描く */
@@ -2410,553 +2406,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
 })(window);
 
 /* ============================================================
-   打ち込んだ音を楽譜（大譜表）にする
-   ・ト音記号の段：ド4（中央のド）より上／ヘ音記号の段：それより下
-   ・同じ段で同時に始まる音は和音にする。長さは「次の音が始まるまで」と「音符の長さ」の短いほう
-   ・小節をまたぐ音はタイでつなぐ。8分より短い音は拍ごとに連桁でまとめる
-   ============================================================ */
-(function (G) {
-  "use strict";
-  const S = G.Store;
-  const PPQ = S.PPQ;
-  const GL = {};
-  for (const [k, v] of Object.entries(window.SCORE_GLYPHS || {})) GL[k] = { p: new Path2D(v.d), b: v.b };
-
-  /* 音の長さの表（ティック）。trip… 3連符 */
-  const VALUES = [
-    { t: 192, base: 1, dots: 0 }, { t: 144, base: 2, dots: 1 }, { t: 96, base: 2, dots: 0 }, { t: 72, base: 4, dots: 1 },
-    { t: 48, base: 4, dots: 0 }, { t: 36, base: 8, dots: 1 }, { t: 24, base: 8, dots: 0 }, { t: 18, base: 16, dots: 1 },
-    { t: 12, base: 16, dots: 0 }, { t: 9, base: 32, dots: 1 }, { t: 6, base: 32, dots: 0 },
-    { t: 64, base: 2, dots: 0, trip: true }, { t: 32, base: 4, dots: 0, trip: true }, { t: 16, base: 8, dots: 0, trip: true },
-    { t: 8, base: 16, dots: 0, trip: true }, { t: 4, base: 32, dots: 0, trip: true },
-  ];
-  const memo = new Map();
-  /* 長さを、書ける音符の組み合わせに分ける（いちばん少ない数で。3連符はなるべく使わない） */
-  function decompose(r) {
-    if (r <= 0) return [];
-    if (memo.has(r)) return memo.get(r);
-    const best = new Array(r + 1).fill(null);
-    best[0] = { cost: 0, list: [] };
-    for (let i = 1; i <= r; i++) {
-      for (const v of VALUES) {
-        if (v.t > i || !best[i - v.t]) continue;
-        const c = best[i - v.t].cost + (v.trip ? 1.05 : 1) + (v.dots ? 0.02 : 0);
-        if (!best[i] || c < best[i].cost) best[i] = { cost: c, list: [...best[i - v.t].list, v] };
-      }
-    }
-    let res = best[r] ? best[r].list.slice().sort((a, b) => b.t - a.t) : null;
-    if (!res) { let k = r; while (k > 0 && !best[k]) k--; res = k > 0 ? best[k].list.slice().sort((a, b) => b.t - a.t) : [VALUES[10]]; }
-    memo.set(r, res);
-    return res;
-  }
-
-  /* 音の名前を五線の位置に（ド＝0, レ＝1 …） */
-  const SHARP_L = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], SHARP_A = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
-  const FLAT_L = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6], FLAT_A = [0, -1, 0, -1, 0, 0, -1, 0, -1, 0, -1, 0];
-  function spell(m, flats) {
-    const pc = m % 12, oct = Math.floor(m / 12) - 1;
-    const L = flats ? FLAT_L : SHARP_L, A = flats ? FLAT_A : SHARP_A;
-    return { m, dn: oct * 7 + L[pc], acc: A[pc] };
-  }
-  const STAFF = [
-    { clef: "g", top: 38, mid: 34 }, // ト音：上の線＝ファ5、まん中＝シ4
-    { clef: "f", top: 26, mid: 22 }, // ヘ音：上の線＝ラ3、まん中＝レ3
-  ];
-
-  /* ---------------- 1. 音符と休符に分ける ---------------- */
-  function build(song, flats, strike) {
-    const mt = S.measureTicks(song.ts), bt = S.beatTicks(song.ts);
-    const endT = Math.max(mt, Math.ceil(S.songEnd(song) / mt) * mt);
-    const nM = endT / mt;
-    const measures = [];
-    for (let i = 0; i < nM; i++) measures.push({ i, staves: [[], []] });
-    for (let s = 0; s < 2; s++) {
-      const notes = song.notes.filter((n) => (s === 0 ? n.m >= 60 : n.m < 60)).sort((a, b) => a.t - b.t);
-      const onsets = [...new Set(notes.map((n) => n.t))].sort((a, b) => a - b);
-      const segs = [];
-      let pos = 0;
-      onsets.forEach((t, i) => {
-        if (t > pos) segs.push({ t: pos, d: t - pos, rest: true });
-        const chord = notes.filter((n) => n.t === t);
-        /* 弾いて鳴らす楽器は音の長さを持たないので、次の音までを長さにする */
-        const maxD = strike ? Infinity : Math.max(...chord.map((n) => n.d));
-        const next = i + 1 < onsets.length ? onsets[i + 1] : endT;
-        const d = Math.max(1, Math.min(maxD, next - t, endT - t, strike && i + 1 >= onsets.length ? Math.max(...chord.map((n) => n.d)) : Infinity));
-        const ms = [...new Set(chord.map((n) => n.m))].sort((a, b) => a - b);
-        segs.push({ t, d, rest: false, notes: ms.map((m) => spell(m, flats)) });
-        pos = t + d;
-      });
-      if (pos < endT) segs.push({ t: pos, d: endT - pos, rest: true });
-      /* 小節で切る → 書ける長さに分ける */
-      for (const sg of segs) {
-        let t = sg.t;
-        const segEnd = sg.t + sg.d;
-        while (t < segEnd) {
-          const mi = Math.floor(t / mt);
-          const mEnd = (mi + 1) * mt;
-          const chunkEnd = Math.min(segEnd, mEnd);
-          let parts = [];
-          if (sg.rest) {
-            if (t === mi * mt && chunkEnd === mEnd) parts = [{ whole: true, t: mt }];
-            else {
-              /* 休符は拍の頭にそろえて分ける */
-              let p = t;
-              while (p < chunkEnd) {
-                const nb = Math.min(chunkEnd, (Math.floor((p - mi * mt) / bt) + 1) * bt + mi * mt);
-                const span = (p - mi * mt) % bt === 0 && chunkEnd - p >= bt ? Math.floor((chunkEnd - p) / bt) * bt : nb - p;
-                for (const v of decompose(span)) parts.push(v);
-                p += span;
-              }
-            }
-          } else parts = decompose(chunkEnd - t);
-          let p = t;
-          parts.forEach((v, k) => {
-            const piece = { start: p - mi * mt, dur: v.t, val: v, rest: sg.rest, notes: sg.rest ? null : sg.notes, cont: !sg.rest && p > sg.t, tie: !sg.rest && p + v.t < segEnd };
-            measures[mi].staves[s].push(piece);
-            p += v.t;
-          });
-          t = chunkEnd;
-        }
-      }
-    }
-    return { measures, mt, bt, ts: song.ts };
-  }
-
-  /* ---------------- 2. 横の位置 ---------------- */
-  function layoutMeasure(M, sp, bt) {
-    const starts = new Map();
-    for (let s = 0; s < 2; s++) for (const pc of M.staves[s]) {
-      const e = starts.get(pc.start) || { start: pc.start, acc: 0, dot: 0 };
-      if (pc.notes && !pc.cont) e.acc = Math.max(e.acc, pc.notes.filter((n) => n.show !== undefined ? n.show : true).length ? 1 : 0);
-      if (pc.val.dots) e.dot = 1;
-      starts.set(pc.start, e);
-    }
-    const list = [...starts.values()].sort((a, b) => a.start - b.start);
-    let x = sp * 1.3;
-    M.xs = new Map();
-    list.forEach((e, i) => {
-      const gap = (i + 1 < list.length ? list[i + 1].start : M.mt) - e.start;
-      if (e.accW) x += e.accW;
-      M.xs.set(e.start, x);
-      const w = sp * (0.95 + 1.75 * Math.sqrt(gap / PPQ)) + (e.dot ? sp * 0.6 : 0);
-      x += w;
-      e.accW = 0;
-    });
-    M.w = x + sp * 0.4;
-  }
-
-  /* 臨時記号（小節ごとにリセット）。表示するものに n.show を付ける */
-  function markAccidentals(M) {
-    for (let s = 0; s < 2; s++) {
-      const state = new Map();
-      for (const pc of M.staves[s]) {
-        if (!pc.notes) continue;
-        pc.shows = pc.notes.map((n) => {
-          const cur = state.has(n.dn) ? state.get(n.dn) : 0;
-          state.set(n.dn, n.acc);
-          if (pc.cont) return null;
-          return n.acc !== cur ? n.acc : null;
-        });
-      }
-    }
-  }
-
-  /* ---------------- 3. 段に分ける ---------------- */
-  function paginate(score, width, sp, title) {
-    const margin = sp * 3;
-    const avail = width - margin * 2;
-    for (const M of score.measures) { M.mt = score.mt; markAccidentals(M); layoutMeasure(M, sp, score.bt); }
-    /* 臨時記号のぶん、少し広げる */
-    for (const M of score.measures) {
-      let add = 0;
-      for (let s = 0; s < 2; s++) for (const pc of M.staves[s]) if (pc.shows && pc.shows.some((a) => a !== null)) add += sp * 0.35;
-      M.w += Math.min(add, sp * 4);
-    }
-    const systems = [];
-    let cur = null;
-    score.measures.forEach((M, i) => {
-      const head = sp * (i === 0 ? 7.4 : 4.6);
-      if (!cur || cur.used + M.w > avail - cur.head) {
-        cur = { measures: [], used: 0, head, first: i === 0 };
-        systems.push(cur);
-      }
-      cur.measures.push(M); cur.used += M.w;
-    });
-    /* 縦の広さ（加線のぶん） */
-    for (const sy of systems) {
-      let hiT = 38, loT = 30, hiB = 26, loB = 18;
-      for (const M of sy.measures) {
-        for (const pc of M.staves[0]) if (pc.notes) for (const n of pc.notes) { hiT = Math.max(hiT, n.dn); loT = Math.min(loT, n.dn); }
-        for (const pc of M.staves[1]) if (pc.notes) for (const n of pc.notes) { hiB = Math.max(hiB, n.dn); loB = Math.min(loB, n.dn); }
-      }
-      sy.above = Math.max(sp * 2.4, ((hiT - 38) / 2) * sp + sp * 2.0);
-      sy.between = Math.max(sp * 5.2, ((30 - loT) / 2) * sp + ((hiB - 26) / 2) * sp + sp * 3.6);
-      sy.below = Math.max(sp * 2.2, ((18 - loB) / 2) * sp + sp * 2.0);
-      sy.h = sy.above + sp * 4 + sy.between + sp * 4 + sy.below;
-    }
-    return { systems, margin, avail, titleH: title ? sp * 8.5 : sp * 2 };
-  }
-
-  /* ---------------- 4. 描く ---------------- */
-  function glyph(c, name, x, y, h, align) {
-    const g = GL[name];
-    if (!g) return;
-    const [x0, y0, x1, y1] = g.b;
-    const s = h / (y1 - y0);
-    c.save();
-    /* align: "c"＝上下のまん中を y に／"b"＝下の端を y に／"t"＝上の端を y に */
-    let ty;
-    if (align === "b") ty = y + y0 * s;
-    else if (align === "t") ty = y + y1 * s;
-    else ty = y + ((y0 + y1) / 2) * s;
-    c.translate(x - x0 * s, ty);
-    c.scale(s, -s);
-    c.fill(g.p);
-    c.restore();
-    return (x1 - x0) * s;
-  }
-  function head(c, x, y, sp, kind) {
-    c.save();
-    c.translate(x, y);
-    if (kind === 1) {
-      c.beginPath(); c.ellipse(0, 0, sp * 0.78, sp * 0.5, 0, 0, Math.PI * 2); c.fill();
-      c.globalCompositeOperation = "destination-out";
-      c.beginPath(); c.ellipse(0, 0, sp * 0.4, sp * 0.26, 1.1, 0, Math.PI * 2); c.fill();
-    } else {
-      c.rotate(-0.35);
-      c.beginPath(); c.ellipse(0, 0, sp * 0.62, sp * 0.43, 0, 0, Math.PI * 2); c.fill();
-      if (kind === 2) {
-        c.globalCompositeOperation = "destination-out";
-        c.beginPath(); c.ellipse(0, 0, sp * 0.5, sp * 0.2, 0, 0, Math.PI * 2); c.fill();
-      }
-    }
-    c.restore();
-  }
-
-  function drawSystem(c, sy, x0, y0, width, sp, opt) {
-    const { score, isFirst, ties } = opt;
-    const ink = "#1F2328";
-    c.fillStyle = ink; c.strokeStyle = ink;
-    const staffTop = [y0 + sy.above, y0 + sy.above + sp * 4 + sy.between];
-    const right = x0 + width;
-    const lw = Math.max(1, sp * 0.11);
-    /* 五線 */
-    for (const top of staffTop) for (let i = 0; i < 5; i++) c.fillRect(x0, top + i * sp - lw / 2, right - x0, lw);
-    /* 左の縦線・かっこ */
-    c.fillRect(x0 - lw / 2, staffTop[0], lw * 1.3, staffTop[1] + sp * 4 - staffTop[0]);
-    drawBrace(c, x0 - sp * 0.6, staffTop[0], staffTop[1] + sp * 4, sp);
-    /* 音部記号 */
-    glyph(c, "gclef", x0 + sp * 0.6, staffTop[0] + sp * 5.55, sp * 7.0, "b");
-    glyph(c, "fclef", x0 + sp * 0.7, staffTop[1] - sp * 0.05, sp * 3.25, "t");
-    let hx = x0 + sp * 4.2;
-    if (isFirst) {
-      c.textAlign = "center"; c.textBaseline = "middle";
-      c.font = "700 " + sp * 2.35 + "px 'Times New Roman', Georgia, serif";
-      for (const top of staffTop) {
-        c.fillText(String(score.ts[0]), hx + sp * 0.9, top + sp * 1.0);
-        c.fillText(String(score.ts[1]), hx + sp * 0.9, top + sp * 3.0);
-      }
-      hx += sp * 2.8;
-    }
-    /* 小節を並べる（幅をそろえる） */
-    const avail = right - hx;
-    const stretch = sy.last && sy.used < avail * 0.65 ? 1 : avail / sy.used;
-    let mx = hx;
-    sy.measures.forEach((M) => {
-      const w = M.w * stretch;
-      /* 小節番号 */
-      if (M === sy.measures[0]) {
-        c.font = "500 " + sp * 1.05 + "px 'Noto Sans JP', sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#8C8C8C";
-        c.fillText(String(M.i + 1), x0 + sp * 0.2, staffTop[0] - sp * 1.6);
-        c.fillStyle = ink;
-      }
-      for (let s = 0; s < 2; s++) drawStaffMeasure(c, M, s, mx, stretch, staffTop[s], sp, ties);
-      mx += w;
-      /* 小節線（最後は終止線） */
-      const isEnd = M.i === score.measures.length - 1;
-      if (isEnd) {
-        c.fillRect(mx - sp * 0.55, staffTop[0], lw * 1.1, staffTop[1] + sp * 4 - staffTop[0]);
-        c.fillRect(mx - sp * 0.3, staffTop[0], sp * 0.3, staffTop[1] + sp * 4 - staffTop[0]);
-      } else c.fillRect(mx - lw / 2, staffTop[0], lw, staffTop[1] + sp * 4 - staffTop[0]);
-    });
-    /* 段の終わりで続くタイ */
-    for (let s = 0; s < 2; s++) for (const t of ties[s]) {
-      drawTie(c, t.x + sp * 0.7, t.y, right - sp * 0.2, t.y, t.up, sp);
-      t.carried = true;
-    }
-  }
-
-  function drawBrace(c, x, y1, y2, sp) {
-    const h = y2 - y1, w = sp * 0.9;
-    c.save();
-    c.beginPath();
-    c.moveTo(x, y1);
-    c.bezierCurveTo(x - w * 1.1, y1 + h * 0.08, x + w * 0.4, y1 + h * 0.36, x - w * 0.9, y1 + h * 0.5);
-    c.bezierCurveTo(x + w * 0.4, y1 + h * 0.64, x - w * 1.1, y1 + h * 0.92, x, y2);
-    c.bezierCurveTo(x - w * 1.5, y1 + h * 0.9, x - w * 0.05, y1 + h * 0.62, x - w * 0.9, y1 + h * 0.5);
-    c.bezierCurveTo(x - w * 0.05, y1 + h * 0.38, x - w * 1.5, y1 + h * 0.1, x, y1);
-    c.fill();
-    c.restore();
-  }
-  function drawTie(c, xa, ya, xb, yb, up, sp) {
-    const dir = up ? -1 : 1;
-    const h = Math.min(sp * 1.1, Math.max(sp * 0.45, (xb - xa) * 0.12));
-    c.beginPath();
-    c.moveTo(xa, ya + dir * sp * 0.45);
-    c.bezierCurveTo(xa + (xb - xa) * 0.25, ya + dir * (sp * 0.45 + h), xb - (xb - xa) * 0.25, yb + dir * (sp * 0.45 + h), xb, yb + dir * sp * 0.45);
-    c.bezierCurveTo(xb - (xb - xa) * 0.25, yb + dir * (sp * 0.45 + h * 0.65), xa + (xb - xa) * 0.25, ya + dir * (sp * 0.45 + h * 0.65), xa, ya + dir * sp * 0.45);
-    c.fill();
-  }
-
-  function drawStaffMeasure(c, M, s, mx, stretch, top, sp, ties) {
-    const st = STAFF[s];
-    const yOf = (dn) => top + ((st.top - dn) / 2) * sp;
-    const pieces = M.staves[s];
-    const lw = Math.max(1, sp * 0.11);
-    const stemW = Math.max(1, sp * 0.12);
-    const xOf = (pc) => mx + M.xs.get(pc.start) * stretch;
-    /* 前から続くタイを、次の音で結ぶ */
-    const resolveTies = (pc) => {
-      const pend = ties[s];
-      if (!pend.length) return;
-      if (pc.notes) {
-        const x = xOf(pc);
-        for (const t of pend) {
-          if (t.carried) drawTie(c, x - sp * 2.2, yOf(t.dn), x - sp * 0.7, yOf(t.dn), t.up, sp);
-          else drawTie(c, t.x + sp * 0.75, t.y, x - sp * 0.75, yOf(t.dn), t.up, sp);
-        }
-      }
-      ties[s] = [];
-    };
-    /* 全休符 */
-    if (pieces.length === 1 && pieces[0].rest && pieces[0].val.whole) {
-      ties[s] = [];
-      const w = M.w * stretch;
-      c.fillRect(mx + w / 2 - sp * 0.65, top + sp, sp * 1.3, sp * 0.5);
-      return;
-    }
-    /* 連桁のまとまり */
-    const groups = [];
-    let cur = null;
-    pieces.forEach((pc) => {
-      const beat = Math.floor(pc.start / (M.bt || S.beatTicks(M.ts || [4, 4])));
-      if (!pc.rest && pc.val.base >= 8) {
-        if (cur && cur.beat === beat && cur.end === pc.start) { cur.items.push(pc); cur.end = pc.start + pc.dur; }
-        else { cur = { beat, items: [pc], end: pc.start + pc.dur }; groups.push(cur); }
-      } else cur = null;
-    });
-    const beamed = new Map();
-    for (const g of groups) if (g.items.length >= 2) for (const pc of g.items) beamed.set(pc, g);
-
-    /* 符尾の向き */
-    const upOf = (pcs) => {
-      let lo = Infinity, hi = -Infinity;
-      for (const pc of pcs) for (const n of pc.notes) { lo = Math.min(lo, n.dn); hi = Math.max(hi, n.dn); }
-      return st.mid - lo >= hi - st.mid; // まん中より下が多い → 上向き
-    };
-    for (const g of groups) if (g.items.length >= 2) g.up = upOf(g.items);
-
-    const stems = new Map(); // piece → { x, yTip, yEnd, up }
-    for (const pc of pieces) {
-      const x = xOf(pc);
-      resolveTies(pc);
-      if (pc.rest) { drawRest(c, pc.val, x, top, sp); continue; }
-      const up = beamed.has(pc) ? beamed.get(pc).up : upOf([pc]);
-      const kind = pc.val.base === 1 ? 1 : pc.val.base === 2 ? 2 : 4;
-      const hw = kind === 1 ? sp * 0.78 : sp * 0.6;
-      const notes = pc.notes.slice().sort((a, b) => a.dn - b.dn);
-      /* 2度でぶつかる音は反対側へ */
-      const shift = notes.map(() => 0);
-      if (up) { for (let i = 1; i < notes.length; i++) if (notes[i].dn - notes[i - 1].dn === 1 && shift[i - 1] === 0) shift[i] = 1; }
-      else { for (let i = notes.length - 2; i >= 0; i--) if (notes[i + 1].dn - notes[i].dn === 1 && shift[i + 1] === 0) shift[i] = -1; }
-      /* 加線 */
-      const lo = notes[0].dn, hi = notes[notes.length - 1].dn;
-      for (let d = st.top + 2; d <= hi; d += 2) c.fillRect(x - hw - sp * 0.35, yOf(d) - lw / 2, hw * 2 + sp * 0.7 + (shift.some((v) => v) ? hw * 2 : 0), lw);
-      for (let d = st.top - 10; d >= lo; d -= 2) c.fillRect(x - hw - sp * 0.35, yOf(d) - lw / 2, hw * 2 + sp * 0.7 + (shift.some((v) => v) ? hw * 2 : 0), lw);
-      /* 臨時記号 */
-      const accIdx = notes.map((n) => pc.shows[pc.notes.indexOf(n)]);
-      let col = 0;
-      for (let i = notes.length - 1; i >= 0; i--) {
-        const a = accIdx[i];
-        if (a === null || a === undefined) continue;
-        const ax = x - hw - sp * 0.35 - col * sp * 1.05 - (shift.some((v) => v < 0) ? hw * 2 : 0);
-        const y = yOf(notes[i].dn);
-        if (a === 1) glyph(c, "sharp", ax - sp * 1.0, y, sp * 2.7, "c");
-        else if (a === -1) glyph(c, "flat", ax - sp * 0.9, y + sp * 0.55, sp * 2.35, "b");
-        else glyph(c, "natural", ax - sp * 0.8, y, sp * 2.7, "c");
-        col = (col + 1) % 2;
-      }
-      /* 符頭と付点 */
-      notes.forEach((n, i) => {
-        const hx = x + shift[i] * hw * 2 * 0.92;
-        head(c, hx, yOf(n.dn), sp, kind);
-        if (pc.val.dots) {
-          const onLine = (st.top - n.dn) % 2 === 0;
-          c.beginPath(); c.arc(x + hw + sp * 0.55 + (shift.some((v) => v > 0) ? hw * 2 : 0), yOf(n.dn) - (onLine ? sp / 2 : 0), sp * 0.17, 0, Math.PI * 2); c.fill();
-        }
-        if (pc.tie) ties[s].push({ dn: n.dn, x: hx, y: yOf(n.dn), up: !up });
-      });
-      /* 符尾 */
-      if (kind !== 1) {
-        const sx = up ? x + hw - stemW / 2 : x - hw + stemW / 2;
-        const yEnd = up ? yOf(lo) : yOf(hi);
-        const yFar = up ? yOf(hi) : yOf(lo);
-        const flagLen = pc.val.base >= 16 ? (pc.val.base === 32 ? sp * 1.4 : sp * 0.7) : 0;
-        let tip = up ? yFar - sp * 3.4 - flagLen : yFar + sp * 3.4 + flagLen;
-        /* 五線のまん中まで届かせる */
-        const midY = yOf(st.mid);
-        if (up && tip > midY) tip = midY;
-        if (!up && tip < midY) tip = midY;
-        stems.set(pc, { x: sx, tip, yEnd, up });
-      }
-    }
-    /* 連桁 */
-    const bh = sp * 0.48, bgap = sp * 0.27;
-    for (const g of groups) {
-      if (g.items.length < 2) continue;
-      const ss = g.items.map((pc) => stems.get(pc));
-      const a = ss[0], b = ss[ss.length - 1];
-      let slope = (b.tip - a.tip) / Math.max(1, b.x - a.x);
-      slope = Math.max(-0.18, Math.min(0.18, slope)) * 0.6;
-      const levels = Math.max(...g.items.map((pc) => ({ 8: 1, 16: 2, 32: 3 }[pc.val.base] || 1)));
-      const extra = (levels - 1) * (bh + bgap);
-      let y0 = a.tip;
-      /* どの符尾も短くなりすぎないように */
-      for (const st2 of ss) {
-        const y = y0 + slope * (st2.x - a.x);
-        const need = g.up ? st2.yEnd - sp * 2.8 - extra : st2.yEnd + sp * 2.8 + extra;
-        if (g.up && y > need) y0 -= y - need;
-        if (!g.up && y < need) y0 += need - y;
-      }
-      const yAt = (x) => y0 + slope * (x - a.x);
-      for (const st2 of ss) {
-        const yt = yAt(st2.x);
-        c.fillRect(st2.x - stemW / 2, Math.min(yt, st2.yEnd), stemW, Math.abs(st2.yEnd - yt));
-      }
-      const beam = (xa, xb, lvl) => {
-        const off = (g.up ? 1 : -1) * lvl * (bh + bgap);
-        const ya = yAt(xa) + off, yb = yAt(xb) + off;
-        const d = g.up ? bh : -bh;
-        c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, yb); c.lineTo(xb, yb + d); c.lineTo(xa, ya + d); c.closePath(); c.fill();
-      };
-      beam(a.x - stemW / 2, b.x + stemW / 2, 0);
-      for (let lvl = 1; lvl < levels; lvl++) {
-        const need = lvl === 1 ? 16 : 32;
-        for (let i = 0; i < g.items.length; i++) {
-          if (g.items[i].val.base < need) continue;
-          const hasPrev = i > 0 && g.items[i - 1].val.base >= need;
-          const hasNext = i + 1 < g.items.length && g.items[i + 1].val.base >= need;
-          if (hasNext) beam(ss[i].x - stemW / 2, ss[i + 1].x + stemW / 2, lvl);
-          else if (!hasPrev) {
-            if (i + 1 < g.items.length) beam(ss[i].x, ss[i].x + sp * 1.1, lvl);
-            else beam(ss[i].x - sp * 1.1, ss[i].x, lvl);
-          }
-        }
-      }
-      /* 3連符の「3」 */
-      if (g.items.every((pc) => pc.val.trip)) {
-        c.font = "italic 700 " + sp * 1.25 + "px 'Times New Roman', Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        const xm = (a.x + b.x) / 2;
-        c.fillText("3", xm, yAt(xm) + (g.up ? -sp * 1.0 : sp * 1.0));
-      }
-    }
-    /* 連桁でない符尾と旗 */
-    for (const pc of pieces) {
-      const st2 = stems.get(pc);
-      if (!st2 || beamed.has(pc)) continue;
-      c.fillRect(st2.x - stemW / 2, Math.min(st2.tip, st2.yEnd), stemW, Math.abs(st2.yEnd - st2.tip));
-      const n = { 8: 1, 16: 2, 32: 3 }[pc.val.base] || 0;
-      for (let i = 0; i < n; i++) {
-        c.save();
-        if (st2.up) { glyph(c, "flag8", st2.x - stemW / 2, st2.tip + i * sp * 0.75, sp * 3.0, "t"); }
-        else {
-          c.translate(0, st2.tip - i * sp * 0.75); c.scale(1, -1);
-          glyph(c, "flag8", st2.x - stemW / 2, 0, sp * 3.0, "t");
-        }
-        c.restore();
-      }
-      if (pc.val.trip && !pieces.some((p2) => p2 !== pc && p2.val.trip && Math.abs(p2.start - pc.start) < S.beatTicks([4, 4]))) {
-        c.font = "italic 700 " + sp * 1.2 + "px 'Times New Roman', Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText("3", st2.x, st2.tip + (st2.up ? -sp * 0.9 : sp * 0.9));
-      }
-    }
-    /* 3連の休符まじり：まとまりの上に「3」 */
-    const trip = pieces.filter((pc) => pc.val.trip && !beamed.has(pc) && pc.rest);
-    if (trip.length) {
-      c.font = "italic 700 " + sp * 1.2 + "px 'Times New Roman', Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillText("3", xOf(trip[0]), top - sp * 1.2);
-    }
-  }
-
-  function drawRest(c, v, x, top, sp) {
-    const mid = top + sp * 2;
-    if (v.base === 1 || v.whole) { c.fillRect(x - sp * 0.6, top + sp, sp * 1.2, sp * 0.5); }
-    else if (v.base === 2) { c.fillRect(x - sp * 0.6, mid - sp * 0.5, sp * 1.2, sp * 0.5); }
-    else if (v.base === 4) glyph(c, "qrest", x - sp * 0.5, mid, sp * 2.9, "c");
-    else if (v.base === 8) glyph(c, "erest", x - sp * 0.55, mid + sp * 0.1, sp * 1.85, "c");
-    else if (v.base === 16) glyph(c, "srest", x - sp * 0.65, mid + sp * 0.5, sp * 2.85, "c");
-    else glyph(c, "trest", x - sp * 0.75, mid + sp * 0.0, sp * 3.85, "c");
-    if (v.dots) { c.beginPath(); c.arc(x + sp * 0.9, mid - sp * 0.5, sp * 0.17, 0, Math.PI * 2); c.fill(); }
-  }
-
-  /* ページ（または1枚の長い紙）に描く。返すもの：canvas の配列 */
-  function render(song, opt) {
-    const width = opt.width;           // 描く幅（点）
-    const scale = opt.scale || 1;      // 解像度
-    const sp = opt.sp || Math.max(5.5, Math.min(8.5, width / 54));
-    const pageH = opt.pageH || 0;      // 0 なら1枚
-    const score = build(song, opt.flats, opt.strike);
-    score.measures.forEach((M) => { M.bt = score.bt; M.ts = score.ts; });
-    const lay = paginate(score, width, sp, song.title);
-    if (lay.systems.length) lay.systems[lay.systems.length - 1].last = true;
-    /* 段をページに振り分ける */
-    const pages = [];
-    let page = { systems: [], h: lay.titleH + sp * 2 };
-    const gap = sp * 0.6;
-    lay.systems.forEach((sy) => {
-      if (pageH && page.systems.length && page.h + sy.h > pageH - sp * 4) { pages.push(page); page = { systems: [], h: sp * 4 }; }
-      page.systems.push(sy); page.h += sy.h + gap;
-    });
-    pages.push(page);
-    const ties = [[], []];
-    return pages.map((pg, pi) => {
-      const H = pageH || Math.ceil(pg.h + sp * 3);
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(width * scale); cv.height = Math.round(H * scale);
-      const c = cv.getContext("2d");
-      c.scale(scale, scale);
-      c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, width, H);
-      let y = sp * 2;
-      if (pi === 0) {
-        c.fillStyle = "#171717"; c.textAlign = "center"; c.textBaseline = "alphabetic";
-        c.font = "700 " + sp * 2.3 + "px 'Noto Sans JP', sans-serif";
-        c.fillText(song.title || "", width / 2, sp * 4.4);
-        /* テンポ（4分音符＝） */
-        c.fillStyle = "#1F2328";
-        const tx = lay.margin + sp * 0.2, ty = sp * 7.6;
-        head(c, tx + sp * 0.6, ty, sp * 0.85, 4);
-        c.fillRect(tx + sp * 0.6 + sp * 0.85 * 0.6 - 1, ty - sp * 2.6, Math.max(1, sp * 0.11), sp * 2.6);
-        c.font = "500 " + sp * 1.4 + "px 'Noto Sans JP', sans-serif"; c.textAlign = "left";
-        c.fillText("= " + song.bpm, tx + sp * 1.8, ty + sp * 0.5);
-        y = lay.titleH;
-      } else y = sp * 3;
-      pg.systems.forEach((sy) => {
-        drawSystem(c, sy, lay.margin + sp * 1.2, y, lay.avail - sp * 1.2, sp, { score, isFirst: sy.first, ties });
-        y += sy.h + gap;
-      });
-      if (pageH && pages.length > 1) {
-        c.fillStyle = "#A3A3A3"; c.font = "500 " + sp * 1.1 + "px 'Noto Sans JP', sans-serif"; c.textAlign = "center";
-        c.fillText((pi + 1) + " / " + pages.length, width / 2, H - sp * 2);
-      }
-      cv.dataset.measures = pg.systems.reduce((a, sy) => a + sy.measures.length, 0);
-      return cv;
-    });
-  }
-
-  G.Score = { render, build, decompose };
-})(window);
-
-/* ============================================================
    動画：上に鍵盤。打ち込んだ音が下から上へ流れてきて、鍵盤に届くと鳴って光る
    ・音は書き出しと同じものを先に作り、それを流しながら画面を録る（曲の長さだけかかる）
    ============================================================ */
@@ -3144,7 +2593,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
    ・クライアントIDは index.html の window.__MT_GOOGLE_CLIENT_ID（My手帳 と同じもの）
    ・ドライブの「オルゴールノート」フォルダに
        orgel-songs.json … 曲（すべて）と、消した曲の印
-       書き出し/         … MP3・楽譜の画像・動画
+       書き出し/         … MP3・動画
    ・ログインは約1時間で切れる。切れても勝手にGoogleの画面は出さない。押したときだけ取り直す
    ============================================================ */
 (function (G) {
@@ -3502,6 +2951,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       refreshTools();
     },
     onSel: () => updateSelLabel(),
+    strike: () => !Snd.instOf(song.inst).hold,
     chordAt: (m, t, len) => (data.prefs.chord && data.prefs.chord.on ? chordNotes(rootNear(m), t, len) : null),
     onChordPreview: (ns) => { const k = S.tickSec(song); const t0 = Math.min(...ns.map((n) => n.t)); playPhrase(ns.map((n) => ({ m: n.m, t: (n.t - t0) * k, v: 0.8, d: n.d * k }))); },
     onSelStart: (sel) => openSelPanel(),
@@ -3598,12 +3048,13 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
 
   function buildLenRow() {
     const cur = LENS.find(([b]) => b === lenBase);
-    $("#lenBtn").innerHTML = `${I.noteGlyph(lenBase, 22)}<span class="fs-body-sm bold">${cur[1]}</span>${I.icon("right", 14, 'style="transform:rotate(-90deg);opacity:.45"')}`;
+    const st = !Snd.instOf(song.inst).hold;
+    $("#lenBtn").innerHTML = `${I.noteGlyph(lenBase, 22)}<span class="fs-body-sm bold">${cur[1]}${st ? "刻み" : ""}</span>${I.icon("right", 14, 'style="transform:rotate(-90deg);opacity:.45"')}`;
     editor.setLength(lenTicks(), snapTicks());
     if (editor.sel) updateSelLabel();
   }
   $("#lenBtn").addEventListener("click", (e) => {
-    popover(e.currentTarget, `<div class="pop-title fs-caption">長さ</div><div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${b === lenBase ? " on" : ""}" data-v="${b}">${I.noteGlyph(b, 26)}<span class="fs-label bold">${l}音符</span></button>`).join("")}</div>`,
+    popover(e.currentTarget, `<div class="pop-title fs-caption">${Snd.instOf(song.inst).hold ? "長さ" : "刻み（音符の間隔）"}</div><div class="pop-grid">${LENS.map(([b, l]) => `<button class="pop-len ft-tap${b === lenBase ? " on" : ""}" data-v="${b}">${I.noteGlyph(b, 26)}<span class="fs-label bold">${l}音符</span></button>`).join("")}</div>`,
       (v) => { lenBase = +v; buildLenRow(); });
   });
 
@@ -4052,8 +3503,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       <div class="side-body" style="padding-top:8px">
         ${mi("songs", "list", "曲の一覧", data.songs.length + "曲")}
         ${mi("sound", "sliders", "音色", Snd.instOf(song.inst).label)}
-        ${mi("score", "score", "楽譜で見る")}
-        ${mi("export", "download", "書き出す", "MP3・楽譜の画像・動画")}
+        ${mi("export", "download", "書き出す", "MP3・動画")}
         <div class="menu-sep"></div>
         ${mi("google", g.icon, "保存とGoogleドライブ", g.label)}
         ${mi("settings", "gear", "設定")}
@@ -4063,7 +3513,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       el.querySelector("#updBtn").addEventListener("click", () => checkUpdate(el));
       el.addEventListener("click", (e) => {
         const b = e.target.closest("[data-go]"); if (!b) return;
-        const after = { songs: openSongs, score: openScore, export: openExport, sound: openSound, google: openGoogle, settings: openSettings }[b.dataset.go];
+        const after = { songs: openSongs, export: openExport, sound: openSound, google: openGoogle, settings: openSettings }[b.dataset.go];
         /* 板は残したまま、移った先の画面をかぶせる。閉じたら板も閉じる */
         if (after) after(); // メニューは残す。開いた画面を閉じると、メニューに戻る
       });
@@ -4425,32 +3875,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     refreshHeader(); refreshTools();
   }
 
-  /* ============ 楽譜 ============ */
-  function openScore() {
-    const L = layer("screen", screenHeader("楽譜", `<button class="mod-btn ft-tap fs-label${data.prefs.flats ? " on" : ""}" id="accT" style="margin-right:4px">${data.prefs.flats ? "♭で書く" : "♯で書く"}</button><button class="icon-btn ft-tap" id="scoreExp" aria-label="画像で書き出す">${I.icon("image", 22)}</button>`)
-      + `<div class="body score-body" id="scoreBody"><div style="padding:40px;text-align:center" class="tx-4 fs-body-sm">作成中…</div></div>`, (el, L2) => {
-      const body = el.querySelector("#scoreBody");
-      const draw = () => {
-        const w = Math.min(body.clientWidth - 24, 760);
-        const dpr = Math.min(3, window.devicePixelRatio || 1);
-        const pages = G.Score.render(song, { width: w, scale: dpr, flats: data.prefs.flats, pageH: Math.round(w * 1.414) });
-        body.innerHTML = "";
-        pages.forEach((cv) => { const p = h('<div class="score-page"></div>'); p.style.maxWidth = w + "px"; p.style.margin = "12px auto"; p.appendChild(cv); body.appendChild(p); });
-        body.appendChild(h(`<div class="fs-caption tx-4" style="text-align:center;padding:4px 24px calc(var(--safe-b) + 28px)">ド4以上はト音記号、それより下はヘ音記号</div>`));
-      };
-      setTimeout(draw, 330);
-      el.querySelector("#accT").addEventListener("click", (e) => {
-        data.prefs.flats = !data.prefs.flats; S.save(data);
-        e.currentTarget.classList.toggle("on", data.prefs.flats);
-        e.currentTarget.textContent = data.prefs.flats ? "♭で書く" : "♯で書く";
-        draw();
-      });
-      el.querySelector("#scoreExp").addEventListener("click", () => exportScore());
-      edgeSwipe(L2);
-    });
-    return L;
-  }
-
   /* ============ 書き出し ============ */
   const fileBase = () => (song.title || "曲").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
   function openExport() {
@@ -4458,7 +3882,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     return layer("sheet", sheetHeader("書き出す") + `<div class="sheet-body">
       <div style="display:flex;flex-direction:column;gap:8px">
         ${expCard("mp3", "wave", "音声（MP3）", "いまの音色で書き出し")}
-        ${expCard("png", "image", "楽譜（PNG）", "A4・ページごと")}
         ${expCard("video", "video", "動画（" + (G.Video.pickMime() ? G.Video.pickMime().ext.toUpperCase() : "—") + "）", canVideo ? "鍵盤と流れる音符・曲の長さだけかかります" : "この端末では使えません", !canVideo)}
       </div>
       
@@ -4466,7 +3889,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       el.addEventListener("click", (e) => {
         const b = e.target.closest("[data-exp]"); if (!b || b.disabled) return;
         const k = b.dataset.exp;
-        L.close(() => { if (k === "mp3") exportAudio(); if (k === "png") exportScore(); if (k === "video") exportVideo(); });
+        L.close(() => { if (k === "mp3") exportAudio(); if (k === "video") exportVideo(); });
       });
     });
   }
@@ -4502,11 +3925,6 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       prog.close();
       deliver([{ blob, name: fileBase() + "." + ext }], "音ができました", ext.toUpperCase() + "・" + Math.round(buf.duration) + "秒");
     } catch (e) { console.error(e); prog.close(); toast("音を作れませんでした"); }
-  }
-  async function exportScore() {
-    const pages = G.Score.render(song, { width: 794, scale: 2, flats: data.prefs.flats, pageH: 1123 });
-    const files = await Promise.all(pages.map((cv, i) => new Promise((res) => cv.toBlob((b) => res({ blob: b, name: fileBase() + "_楽譜" + (pages.length > 1 ? "_" + (i + 1) : "") + ".png" }), "image/png"))));
-    deliver(files, "楽譜の画像ができました", files.length + "枚・A4");
   }
   async function exportVideo() {
     if (!song.notes.length) { toast("まだ音符がありません"); return; }
@@ -4771,7 +4189,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         touch();
         if (ans === "save") saveSong();
       };
-    }, 2100);
+    }, 400);
   }
   /* Googleドライブ：前につないでいたら、開いたときに同期。ログインが切れていたら、つなぎ直すかたずねる */
   if (G.GDrive.clientId()) {
@@ -4784,10 +4202,10 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         <div style="display:flex;gap:8px;margin-top:18px"><button class="btn btn-line grow ft-tap" data-close>あとで</button><button class="btn btn-primary grow ft-tap" data-go>ログイン</button></div>`, (el, L2) => {
         el.querySelector("[data-go]").addEventListener("click", async () => { go = true; const ok = await ensureLogin(); L2.close(); if (ok) runSync(true); });
       });
-    }, pendingDraft ? 3200 : 2300);
+    }, pendingDraft ? 2500 : 900);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => editor.draw());
-  G.App = { data, get song() { return song; }, engine, editor, openScore, openSound, openTempo, openMenu, openExport, openSettings, openSongs, exportScore, togglePlay };
+  G.App = { data, get song() { return song; }, engine, editor, openSound, openTempo, openMenu, openExport, openSettings, openSongs, togglePlay };
 })(window);
 
     </script>
