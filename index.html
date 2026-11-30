@@ -434,40 +434,97 @@ input[type=range].slider::-moz-range-thumb { width: 26px; height: 26px; border-r
   .side { width: min(60vw, 360px); }
 }
 
+/* ============ すっきりさせる仕上げ（色・形をそろえる） ============
+   ・ボタンは3種類だけ：主（濃い色・塗り）／副（うすい灰の面）／アイコンだけ（面なし）
+   ・角は 12px、高さは 40〜44px にそろえる。影は再生ボタンだけ */
+.kbd-wrap { border-bottom: 0; }
+.hdr { border-bottom: 1px solid #EEF0F2; }
+.hdr .title-btn .t { letter-spacing: .01em; }
+.hdr .h-trans .icon-btn, .metro-btn, .tempo-chip, .inst-chip { height: 40px; border-radius: 12px; background: #F3F4F6; color: var(--tx-2); }
+.hdr .h-trans .icon-btn { width: 40px; }
+.tempo-chip { color: var(--tx-1); padding: 0 12px 0 10px; }
+.tempo-chip #tempoVal { color: var(--th-950); }
+.metro-btn.on { background: var(--th-950); color: #FFF; }
+.inst-chip svg { color: var(--tx-3); }
+.play-btn { background: var(--th-800); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--th-900) 70%, transparent); }
+.play-btn.playing { background: var(--tx-1); }
+.save-btn { color: var(--tx-5); }
+.save-btn.dirty { background: var(--th-950); color: #FFF; box-shadow: none; }
+.icon-btn:hover { background: transparent; }
+.tools { border-top: 1px solid #EEF0F2; }
+.dd, .sel-x { background: #F3F4F6; border-radius: 12px; }
+.dd.on { background: var(--th-950); color: #FFF; }
+.dd.on .sw { background: rgba(255,255,255,.35) !important; }
+.dd.primary { background: var(--th-950); }
+#toolRow .tool-btn, #selUndo .tool-btn { color: var(--tx-2); border-radius: 12px; }
+.tool-btn:disabled { opacity: .28; }
+.chord-strip { border-bottom: 0; }
+.cs-chip { background: #F3F4F6; border-radius: 12px; font-weight: 700; }
+.cs-chip.on { background: var(--th-950); box-shadow: none; }
+.cs-add { border: 1px solid #E3E6EA; border-radius: 12px; }
+.cs-pat { background: #F3F4F6; color: var(--tx-2); border-radius: 12px; }
+/* シート */
+.sheet { border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px -18px rgba(0,0,0,.3); }
+.sheet .sheet-hdr { gap: 6px; padding: 4px 8px 4px 20px; }
+.hdr-pill { height: 34px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px 0 10px; border-radius: 999px; background: #F3F4F6; color: var(--tx-2); font-weight: 700; font-size: calc(13px * var(--ft-scale)); flex: none; }
+.hdr-pill.accent { background: var(--th-50); color: var(--th-950); }
+.field-label { color: var(--tx-4); font-weight: 700; letter-spacing: .02em; }
+.chip { border-color: #E6E8EC; }
+.chip.on { background: var(--th-950); border-color: var(--th-950); }
+.inst-tile { border: 1px solid #E6E8EC; border-radius: 14px; }
+.inst-tile .ic { background: #F3F4F6; color: var(--tx-2); }
+.inst-tile.on { border-color: var(--th-950); background: #FFF; color: var(--th-950); box-shadow: inset 0 0 0 1px var(--th-950); }
+.inst-tile.on .ic { background: var(--th-950); color: #FFF; }
+.c-chip { border: 1px solid #E6E8EC; }
+.c-chip.on { border-color: var(--th-950); background: #FFF; box-shadow: inset 0 0 0 1px var(--th-950); }
+input[type=range].slider::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--th-800) var(--p, 50%), #E6E8EC var(--p, 50%)); }
+input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05); }
+.ok-bar { border-top: 1px solid #EEF0F2; }
+.btn { border-radius: 12px; }
+.btn-line { border-color: #E3E6EA; }
+.pop { border-radius: 16px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.04); }
+.pop-len.on, .pop-chord.on { background: var(--th-950); }
+.menu-item .ic { color: var(--tx-2); }
+.toast { background: rgba(28,30,34,.92); border-radius: 12px; }
+
+@keyframes on-spin { to { transform: rotate(360deg); } }
+.spin svg { animation: on-spin 1s linear infinite; }
+
       #app-splash { position: fixed; inset: 0; z-index: 2147483600; background: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 320ms ease; font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; }
-      #app-splash .name { margin-top: 22px; font-size: 22px; font-weight: 700; color: #1E1548; letter-spacing: .08em; }
-      #app-splash .ver { margin-top: 7px; font-size: 11.5px; color: rgba(30,21,72,.45); letter-spacing: .04em; }
+      #app-splash .name { margin-top: 22px; font-size: 22px; font-weight: 700; color: #4B3C8F; letter-spacing: .08em; }
+      #app-splash .ver { margin-top: 8px; font-variant-numeric: tabular-nums; font-size: 11.5px; color: rgba(75,60,143,.45); letter-spacing: .04em; }
       #app-splash * { transition: none !important; animation: none !important; }
     </style>
   </head>
   <body>
     <div id="app-splash">
-<svg width="108" height="108" style="border-radius:24px;display:block;box-shadow:0 12px 30px -12px rgba(30,20,80,.45)" viewBox="0 0 512 512"><defs>
-<linearGradient id="spb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1B5E"/><stop offset="1" stop-color="#0D0A24"/></linearGradient>
-<filter id="spbl" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="12"/></filter>
-<linearGradient id="spkw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E6FF"/></linearGradient></defs>
-<rect width="108" height="108" style="border-radius:24px;display:block;box-shadow:0 12px 30px -12px rgba(30,20,80,.45)" fill="url(#spb2)"/>
-<rect x="78" y="250" width="46" height="70" rx="14" fill="#FF5E8A"/><rect x="78" y="250" width="46" height="70" rx="14" fill="#FF5E8A" filter="url(#spbl)" opacity=".6"/><rect x="140" y="300" width="46" height="120" rx="14" fill="#FFB347"/><rect x="140" y="300" width="46" height="120" rx="14" fill="#FFB347" filter="url(#spbl)" opacity=".6"/><rect x="202" y="236" width="46" height="60" rx="14" fill="#FFE066"/><rect x="202" y="236" width="46" height="60" rx="14" fill="#FFE066" filter="url(#spbl)" opacity=".6"/><rect x="264" y="282" width="46" height="150" rx="14" fill="#6EE7B7"/><rect x="264" y="282" width="46" height="150" rx="14" fill="#6EE7B7" filter="url(#spbl)" opacity=".6"/><rect x="326" y="248" width="46" height="90" rx="14" fill="#5EC6F4"/><rect x="326" y="248" width="46" height="90" rx="14" fill="#5EC6F4" filter="url(#spbl)" opacity=".6"/><rect x="388" y="320" width="46" height="110" rx="14" fill="#A78BFA"/><rect x="388" y="320" width="46" height="110" rx="14" fill="#A78BFA" filter="url(#spbl)" opacity=".6"/>
-<rect x="60" y="218" width="392" height="6" rx="3" fill="#FFFFFF" opacity=".9"/>
-<rect x="60" y="214" width="392" height="14" rx="7" fill="#FFFFFF" filter="url(#spbl)" opacity=".7"/>
-<g><rect x="60" y="96" width="392" height="118" rx="22" fill="url(#spkw)"/>
- <g stroke="#CFC9F3" stroke-width="4"><line x1="116" y1="100" x2="116" y2="210"/><line x1="172" y1="100" x2="172" y2="210"/><line x1="228" y1="100" x2="228" y2="210"/><line x1="284" y1="100" x2="284" y2="210"/><line x1="340" y1="100" x2="340" y2="210"/><line x1="396" y1="100" x2="396" y2="210"/></g>
- <g fill="#1E1548"><rect x="100" y="96" width="32" height="66" rx="8"/><rect x="156" y="96" width="32" height="66" rx="8"/><rect x="268" y="96" width="32" height="66" rx="8"/><rect x="324" y="96" width="32" height="66" rx="8"/><rect x="380" y="96" width="32" height="66" rx="8"/></g>
- <rect x="146" y="170" width="44" height="40" rx="9" fill="#FFB347"/><rect x="258" y="170" width="44" height="40" rx="9" fill="#6EE7B7"/>
-</g>
-<path d="M430 406 C432.52 417.48 432.52 417.48 444 420 C432.52 422.52 432.52 422.52 430 434 C427.48 422.52 427.48 422.52 416 420 C427.48 417.48 427.48 417.48 430 406 Z" fill="#FFE066" opacity="1"/><path d="M96 410 C97.8 418.2 97.8 418.2 106 420 C97.8 421.8 97.8 421.8 96 430 C94.2 421.8 94.2 421.8 86 420 C94.2 418.2 94.2 418.2 96 410 Z" fill="#FFFFFF" opacity="0.8"/>
-</svg>
+<svg width="108" height="108" style="border-radius:24px;display:block;box-shadow:0 12px 30px -12px rgba(80,60,160,.45)" viewBox="0 0 512 512"><defs>
+<radialGradient id="spa1" cx=".15" cy=".1" r=".7"><stop offset="0" stop-color="#FF8FB1"/><stop offset="1" stop-color="#FF8FB1" stop-opacity="0"/></radialGradient>
+<radialGradient id="spa2" cx=".95" cy=".15" r=".7"><stop offset="0" stop-color="#FFD166"/><stop offset="1" stop-color="#FFD166" stop-opacity="0"/></radialGradient>
+<radialGradient id="spa3" cx=".9" cy=".95" r=".75"><stop offset="0" stop-color="#4CC9F0"/><stop offset="1" stop-color="#4CC9F0" stop-opacity="0"/></radialGradient>
+<radialGradient id="spa4" cx=".1" cy=".95" r=".7"><stop offset="0" stop-color="#9B5DE5"/><stop offset="1" stop-color="#9B5DE5" stop-opacity="0"/></radialGradient>
+<radialGradient id="spa5" cx=".5" cy=".55" r=".45"><stop offset="0" stop-color="#7AE582"/><stop offset="1" stop-color="#7AE582" stop-opacity="0"/></radialGradient>
+<filter id="spr2s" x="-.3" y="-.3" width="1.6" height="1.6"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#3A2A70" flood-opacity=".25"/></filter></defs>
+<rect width="512" height="512" fill="#B9A7F0"/><rect width="512" height="512" fill="url(#spa5)"/><rect width="512" height="512" fill="url(#spa1)"/><rect width="512" height="512" fill="url(#spa2)"/><rect width="512" height="512" fill="url(#spa3)"/><rect width="512" height="512" fill="url(#spa4)"/>
+<g fill="#FFFFFF" filter="url(#spr2s)"><path d="M204 148 L356 118 L356 160 L204 190 Z"/><rect x="206" y="162" width="18" height="194" rx="4"/><rect x="336" y="132" width="18" height="194" rx="4"/><ellipse cx="180" cy="362" rx="50" ry="36" transform="rotate(-22 180 362)"/><ellipse cx="310" cy="332" rx="50" ry="36" transform="rotate(-22 310 332)"/></g></svg>
       <p class="name">オルゴールノート</p>
       <p class="ver" id="app-splash-ver"></p>
     </div>
     <script>
-      window.__ON_VERSION = "1.1.0";
+      /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
+         X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
+      window.__ON_VERSION = "1.3.0";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
+      /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
+      window.__splashAt = Date.now();
       window.__hideSplash = function () {
         var sp = document.getElementById("app-splash");
         if (!sp) return;
-        sp.style.opacity = "0";
-        setTimeout(function () { sp.remove(); }, 340);
+        var wait = Math.max(0, 900 - (Date.now() - window.__splashAt));
+        setTimeout(function () {
+          sp.style.opacity = "0";
+          setTimeout(function () { sp.remove(); }, 360);
+        }, wait);
       };
     </script>
     <!-- Googleドライブの連携に使うID（My手帳 と同じもの）。
@@ -1701,11 +1758,13 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       ppt = P.zoom / PPQ;
       spacer.style.width = vw + "px";
       hx = clamp(hx, 0, maxLeft());
-      spacer.style.height = Math.ceil(totalTicks() * ppt + vh * 0.6) + "px";
+      spacer.style.height = Math.ceil(totalTicks() * ppt + vh * 0.6 + TOP) + "px";
       draw();
     }
     /* 左の小節番号の欄（音符や階名と重ならないよう、紙とは別に取る） */
     const GUT = 26;
+    /* 紙の上に少しすき間を取る（鍵盤のすぐ下の音符を、指で押しやすく） */
+    const TOP = 14;
     const offX = () => GUT + Math.max(0, (vw - GUT - L.width) / 2); // 鍵盤が画面より狭いときはまん中に
     /* 弾いて鳴らす楽器（オルゴール・鉄琴など）は、音の長さを持たない。音符はみな同じ大きさの「ピン」で描く */
     const strike = () => !!(opts.strike && opts.strike());
@@ -1734,7 +1793,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     }
     function drawGrid(now) {
       const c = gctx;
-      const sx = hx - offX(), sy = topNow();
+      const sx = hx - offX(), sy = topNow() - TOP;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, vw, vh);
       c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, vw, vh);
@@ -1744,7 +1803,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       /* 黒鍵の通り道を、うすい灰で */
       for (const k of L.keys.values()) {
         if (k.x + k.w < sx || k.x > sx + vw) continue;
-        if (k.black) { c.fillStyle = "#F3F4F6"; c.fillRect(k.x, y0, k.w, vh); }
+        if (k.black) { c.fillStyle = "#F7F8FA"; c.fillRect(k.x, y0, k.w, vh); }
       }
       /* 白鍵の境目（ドの左は少し濃く） */
       for (const k of L.keys.values()) {
@@ -1756,14 +1815,14 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
       /* 横の線：小節（太い）・拍・こまかい区切り */
       const mt = S.measureTicks(song.ts), bt = S.beatTicks(song.ts);
       const sub = snap * ppt >= 7 ? snap : bt / 2 * ppt >= 7 ? bt / 2 : bt;
-      const tA = Math.floor(y0 / ppt / sub) * sub, tB = y1 / ppt;
+      const tA = Math.max(0, Math.floor(y0 / ppt / sub) * sub), tB = y1 / ppt;
       const x0 = Math.max(sx, 0), x1 = Math.min(sx + vw, L.width);
       for (let t = tA; t <= tB; t += sub) {
         const y = Math.round(t * ppt) + 0.5;
         const isM = Math.abs(t % mt) < 1e-6, isB = Math.abs(t % bt) < 1e-6;
-        if (isM) { c.fillStyle = colors.th300; c.fillRect(x0, y - 1, x1 - x0, 2); }
-        else if (isB) { c.fillStyle = "#D5D9DF"; c.fillRect(x0, y - 0.5, x1 - x0, 1); }
-        else { c.fillStyle = "#EEF0F3"; c.fillRect(x0, y - 0.5, x1 - x0, 1); }
+        if (isM) { c.fillStyle = colors.th200; c.fillRect(x0, y - 1, x1 - x0, 2); }
+        else if (isB) { c.fillStyle = "#E3E6EA"; c.fillRect(x0, y - 0.5, x1 - x0, 1); }
+        else { c.fillStyle = "#F2F3F5"; c.fillRect(x0, y - 0.5, x1 - x0, 1); }
       }
       /* 音符 */
       const P = getPrefs();
@@ -1846,54 +1905,52 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         c.fillStyle = g; c.fillRect(0, 0, vw, 18);
       }
     }
+    /* 鍵盤：平らで静かな見た目。鳴っている鍵は、色を薄く敷いて下端に細い線を引く */
     function drawKeys(now) {
       const c = kctx;
       const W = kbdWrap.clientWidth;
       const sx = hx - offX();
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, W, kh);
-      c.fillStyle = "#F4F5F7"; c.fillRect(0, 0, W, kh);
+      c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, W, kh);
       c.save(); c.translate(-sx, 0);
       const P = getPrefs();
-      const _gut = () => { c.restore(); c.fillStyle = "#F4F5F7"; c.fillRect(0, 0, GUT, kh); c.fillStyle = "#E1E4E8"; c.fillRect(GUT - 1, 0, 1, kh); };
-      const top = 0, hW = kh - 2, hB = Math.round(kh * 0.6);
+      const hW = kh, hB = Math.round(kh * 0.58);
       const glow = (m) => { const t = lit.get(m); if (!t) return 0; const d = t - now; return d > 0 ? Math.min(1, d / 160) : 0; };
+      const font = "'Noto Sans JP', system-ui, sans-serif";
       for (const k of L.keys.values()) {
         if (k.black || k.x > sx + W || k.x + k.w < sx) continue;
         const a = glow(k.m);
-        const g = c.createLinearGradient(0, top, 0, hW);
-        if (a > 0) { g.addColorStop(0, colors.th100); g.addColorStop(1, colors.th300); }
-        else { g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#F7F8FA"); }
-        rr(c, k.x + 0.5, top - 6, k.w - 1, hW + 6, 5);
-        c.fillStyle = g; c.fill();
-        c.strokeStyle = "#D3D7DD"; c.lineWidth = 1; c.stroke();
+        if (a > 0) {
+          c.globalAlpha = a; c.fillStyle = colors.th50; c.fillRect(k.x, 0, k.w, hW);
+          c.fillStyle = colors.th700; rr(c, k.x + 4, hW - 5, k.w - 8, 3, 1.5); c.fill(); c.globalAlpha = 1;
+        }
+        c.fillStyle = "#E6E8EC"; c.fillRect(Math.round(k.x + k.w) - 0.5, 0, 1, hW);
         if (P.names !== "none") {
           const pc = k.m % 12;
           const nm = P.names === "en" ? S.EN[pc] : S.DO[pc];
           c.textAlign = "center"; c.textBaseline = "alphabetic";
           if (pc === 0) {
-            c.fillStyle = a > 0 ? colors.th950 : colors.th900;
-            c.font = "700 10.5px 'Noto Sans JP', system-ui, sans-serif";
-            c.fillText(nm + S.octOf(k.m), k.x + k.w / 2, hW - 7);
+            c.fillStyle = colors.th900;
+            c.font = "700 10px " + font;
+            c.fillText(nm + S.octOf(k.m), k.x + k.w / 2, hW - 11);
           } else if (k.w >= 26) {
-            c.fillStyle = a > 0 ? colors.th950 : "#A3A3A3";
-            c.font = "500 " + (nm.length > 1 ? 9 : 10) + "px 'Noto Sans JP', system-ui, sans-serif";
-            c.fillText(nm, k.x + k.w / 2, hW - 7);
+            c.fillStyle = a > 0 ? colors.th900 : "#B4B9C0";
+            c.font = "500 " + (nm.length > 1 ? 8.5 : 9.5) + "px " + font;
+            c.fillText(nm, k.x + k.w / 2, hW - 11);
           }
         }
       }
       for (const k of L.keys.values()) {
         if (!k.black || k.x > sx + W || k.x + k.w < sx) continue;
         const a = glow(k.m);
-        const g = c.createLinearGradient(0, 0, 0, hB);
-        if (a > 0) { g.addColorStop(0, colors.th800); g.addColorStop(1, colors.th950); }
-        else { g.addColorStop(0, "#3A3F47"); g.addColorStop(1, "#16181C"); }
-        rr(c, k.x, -6, k.w, hB + 6, 4);
-        c.fillStyle = g; c.fill();
-        c.fillStyle = a > 0 ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.12)";
-        rr(c, k.x + 3, hB - 9, k.w - 6, 5, 2); c.fill();
+        rr(c, k.x + 1, -6, k.w - 2, hB + 6, 5);
+        c.fillStyle = a > 0 ? colors.th800 : "#2B2F36"; c.fill();
       }
-      _gut();
+      c.restore();
+      /* 小節番号の欄と、下の境目 */
+      c.fillStyle = "#FAFBFC"; c.fillRect(0, 0, GUT, kh); c.fillStyle = "#E6E8EC"; c.fillRect(GUT - 1, 0, 1, kh);
+      c.fillStyle = "#E1E4E8"; c.fillRect(0, kh - 1, W, 1);
     }
 
     /* ---------------- さわる ---------------- */
@@ -1907,8 +1964,10 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
           if (S.isBlack(n.m) !== (pass === 0)) continue;
           const k = L.keys.get(n.m); if (!k) continue;
           const h = noteH(n);
-          const pad = h < 16 ? (16 - h) / 2 : 0;
-          if (x >= k.x && x < k.x + k.w && y >= n.t * ppt - pad && y <= n.t * ppt + h + pad) {
+          /* 指で押しやすいよう、少し広めに当たりを取る（いちばん上の音符は、上のすき間まで） */
+          const pad = Math.max(4, h < 20 ? (20 - h) / 2 : 0);
+          const topPad = n.t === 0 ? TOP : pad;
+          if (x >= k.x - 2 && x < k.x + k.w + 2 && y >= n.t * ppt - topPad && y <= n.t * ppt + h + pad) {
             const edge = !strike() && y > n.t * ppt + h - Math.max(10, Math.min(18, h * 0.3)) && h >= 12;
             best = { n, edge, offT: t - n.t };
             break;
@@ -1920,7 +1979,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     }
     function contentXY(clientX, clientY) {
       const r = scroller.getBoundingClientRect();
-      return { x: clientX - r.left + hx - offX(), y: clientY - r.top + topNow() };
+      return { x: clientX - r.left + hx - offX(), y: clientY - r.top + topNow() - TOP };
     }
 
     /* ---- 横に送る：指についてまっすぐ動かし、離したら鍵盤1本ぶんの位置にぴたりと止める ---- */
@@ -2109,6 +2168,9 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
           relayout();
           return;
         }
+        /* 同じ場所・同じ高さにすでにあれば、重ねずに消す */
+        const same = song.notes.find((x) => x.m === m && x.t === t);
+        if (same) { song.notes = song.notes.filter((x) => x !== same); onChange("commit", before, "消しました"); relayout(); return; }
         const n = { id: S.uid(), m, t, d: len, v: 0.8 };
         song.notes.push(n);
         selected = n.id;
@@ -3889,8 +3951,8 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     const prev = L.onClose;
     L.onClose = () => { prev && prev(); if (!ok && (!changed || changed())) { revert(); toast("取り消しました"); } };
   }
-  function sheetHeader(title) {
-    return `<div class="sheet-hdr"><div class="grow fs-title bold">${esc(title)}</div><button class="icon-btn ft-tap" data-close aria-label="閉じる">${I.icon("x", 22)}</button></div>`;
+  function sheetHeader(title, extra) {
+    return `<div class="sheet-hdr"><div class="grow fs-title bold">${esc(title)}</div>${extra || ""}<button class="icon-btn ft-tap" data-close aria-label="閉じる">${I.icon("x", 22)}</button></div>`;
   }
   /* 画面の左の端から払って戻る */
   function edgeSwipe(L) {
@@ -3955,7 +4017,10 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         <div class="menu-sep"></div>
         ${mi("google", g.icon, "保存とGoogleドライブ", g.label)}
         ${mi("settings", "gear", "設定")}
+        <div class="menu-sep"></div>
+        <button class="menu-item ft-tap" id="updBtn"><span class="ic" id="updIc">${I.icon("sync", 22)}</span><span class="grow"><span class="fs-body med" style="display:block">最新版に更新</span><span class="sub fs-caption" style="display:block" id="updSub">今は v${esc(APP_VERSION)}</span></span></button>
       </div>`, (el, L) => {
+      el.querySelector("#updBtn").addEventListener("click", () => checkUpdate(el));
       el.addEventListener("click", (e) => {
         const b = e.target.closest("[data-go]"); if (!b) return;
         const after = { songs: openSongs, score: openScore, export: openExport, sound: openSound, google: openGoogle, settings: openSettings }[b.dataset.go];
@@ -3963,6 +4028,68 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
         if (after) after(); // メニューは残す。開いた画面を閉じると、メニューに戻る
       });
     });
+  }
+  /* ============ 最新版に更新（My手帳 と同じ流れ） ============
+     1. 公開中の index.html を取り、版数を読む（控えをすり抜けるため ?_=時刻 と no-store）
+     2. 同じなら「最新です」。ちがえば新しい版の sw.js を入れ、入りきるのを待つ
+     3. 作業中の内容を端末に書き終えてから、読み込み直す（曲・設定には触らない） */
+  const APP_VERSION = window.__ON_VERSION || "dev";
+  let updBusy = false;
+  async function fetchLatestVersion() {
+    const url = new URL("./index.html", location.href);
+    url.searchParams.set("_", String(Date.now()));
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetch(url.href, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const m = (await res.text()).match(/window\.__ON_VERSION\s*=\s*["']([^"']+)["']/);
+      if (!m) throw new Error("version not found");
+      return m[1];
+    } finally { clearTimeout(t); }
+  }
+  async function installVersion(version) {
+    if (!("serviceWorker" in navigator) || (location.protocol !== "https:" && location.hostname !== "localhost")) return;
+    try {
+      const reg = await navigator.serviceWorker.register("./sw.js?v=" + encodeURIComponent(version), { scope: "./", updateViaCache: "none" });
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 20000);
+        const done = () => { clearTimeout(timer); resolve(); };
+        const watch = (sw) => {
+          if (!sw) return;
+          if (sw.state === "activated" || sw.state === "redundant") { done(); return; }
+          sw.addEventListener("statechange", () => { if (sw.state === "activated" || sw.state === "redundant") done(); });
+        };
+        const sw = reg.installing || reg.waiting;
+        if (sw) { watch(sw); return; }
+        if (reg.active && new URL(reg.active.scriptURL).searchParams.get("v") === version) { done(); return; }
+        reg.addEventListener("updatefound", () => watch(reg.installing));
+      });
+    } catch (e) { /* 入れられなくても、読み込み直せば新しい画面になる */ }
+  }
+  async function checkUpdate(el) {
+    if (updBusy) return;
+    updBusy = true;
+    const sub = el.querySelector("#updSub"), ic = el.querySelector("#updIc");
+    ic.classList.add("spin");
+    sub.textContent = "確認しています…";
+    try {
+      const latest = await fetchLatestVersion();
+      if (latest === APP_VERSION) { toast("最新のバージョンです（v" + APP_VERSION + "）"); return; }
+      sub.textContent = "v" + latest + " に更新中…";
+      await installVersion(latest);
+      /* 作業中の内容・履歴・設定を書き終えてから */
+      S.save(data, true); writeDraft(true); clearTimeout(histT);
+      try { saveHist(); } catch (e) { /* noop */ }
+      await new Promise((r) => setTimeout(r, 500));
+      location.reload();
+      return;
+    } catch (e) {
+      toast("通信できませんでした");
+    } finally {
+      updBusy = false;
+      if (document.body.contains(sub)) { sub.textContent = "今は v" + APP_VERSION; ic.classList.remove("spin"); }
+    }
   }
   const mi = (go, icon, label, sub) => `<button class="menu-item ft-tap" data-go="${go}"><span class="ic">${I.icon(icon, 22)}</span><span class="grow"><span class="fs-body med" style="display:block">${esc(label)}</span>${sub ? `<span class="sub fs-caption" style="display:block">${esc(sub)}</span>` : ""}</span><span class="tx-5">${I.icon("right", 18)}</span></button>`;
 
@@ -4021,11 +4148,7 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
     const inst = () => Snd.instOf(song.inst);
     if (!Array.isArray(data.prefs.mySounds)) data.prefs.mySounds = [];
     const snapInst = song.inst, snapParams = { ...song.params };
-    const L = layer("sheet", sheetHeader("音色") + `<div class="sheet-body" style="padding-bottom:8px">
-      <div class="try-row">
-        <button class="btn btn-soft ft-tap grow" id="tryBtn">${I.icon("play", 18)}<span>試しに鳴らす</span></button>
-        <button class="btn btn-line ft-tap" id="saveMy" style="padding:0 14px">${I.icon("download", 18)}<span>マイ音色に保存</span></button>
-      </div>
+    const L = layer("sheet", sheetHeader("音色", `<button class="hdr-pill ft-tap" id="saveMy" aria-label="マイ音色に保存">${I.icon("plus", 16)}<span>マイ音色</span></button><button class="hdr-pill accent ft-tap" id="tryBtn" aria-label="試聴">${I.icon("play", 14)}<span>試聴</span></button>`) + `<div class="sheet-body" style="padding-bottom:8px">
       <div id="myBox"></div>
       <div class="field-label fs-label">楽器</div>
       <div class="inst-grid" id="instGrid"></div>
@@ -4627,6 +4750,14 @@ window.SCORE_GLYPHS={"gclef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.
   G.App = { data, get song() { return song; }, engine, editor, openScore, openSound, openTempo, openMenu, openExport, openSettings, openSongs, exportScore, togglePlay };
 })(window);
 
+    </script>
+    <!-- 電波がなくても開けるようにする（sw.js）。版数を "./sw.js?v=" に付けて登録する -->
+    <script>
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js?v=" + window.__ON_VERSION, { scope: "./", updateViaCache: "none" }).catch(function () {});
+        });
+      }
     </script>
   </body>
 </html>
