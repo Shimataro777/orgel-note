@@ -625,7 +625,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     <script>
       /* 版数はここひとつで決める（起動画面・メニュー・Service Worker がここを読む）。
          X＝大きな変更／Y＝機能の追加・画面の手直し／Z＝不具合の直し */
-      window.__ON_VERSION = "2.4.0";
+      window.__ON_VERSION = "2.4.1";
       document.getElementById("app-splash-ver").textContent = "v" + window.__ON_VERSION;
       /* 起動画面は、最低でも少しのあいだ見せてから、静かに消す */
       window.__splashAt = Date.now();
@@ -744,6 +744,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
 (function (G) {
   "use strict";
 
+  /*SYNTH-CORE-BEGIN*/
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -1144,6 +1145,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       synth: synthHarp },
   ];
   for (const i of INSTRUMENTS) i.def = SLIDER_DEF(i);
+  /*SYNTH-CORE-END*/
   const instOf = (k) => INSTRUMENTS.find((i) => i.key === k) || INSTRUMENTS[0];
 
   /* オルゴールだけの、すぐ選べる組み合わせ（バーの値。書いていないものはまん中） */
@@ -1288,6 +1290,35 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
   /* ============================================================
      エンジン本体
      ============================================================ */
+  /* ---------- 音を作る作業場所（ワーカー） ----------
+     ピアノなどは1音作るのに 0.2 秒以上かかる。画面と同じ場所で作ると、そのあいだ画面がたたいても動かなくなる。
+     そこで、上の「音を作る部分」（SYNTH-CORE の印のあいだ）をそのまま別の作業場所に写して、そこで作る。
+     使えない端末では、これまでどおり画面と同じ場所で作る */
+  let synthWorker = null, wSeq = 0;
+  const wJobs = new Map();
+  function getWorker() {
+    if (synthWorker !== null) return synthWorker;
+    try {
+      let core = "";
+      for (const sc of document.scripts) { const t = sc.textContent || ""; const a = t.indexOf("/*SYNTH-CORE-BEGIN*/"), b = t.indexOf("/*SYNTH-CORE-END*/"); if (a >= 0 && b > a) { core = t.slice(a, b); break; } }
+      if (!core) throw new Error("no core");
+      const src = '"use strict";\n' + core + `
+self.onmessage = (e) => {
+  const d = e.data;
+  try {
+    const inst = INSTRUMENTS.find((i) => i.key === d.key);
+    const r = inst.synth(d.m, d.P, d.sr, d.v);
+    const data = r.data.byteOffset === 0 && r.data.byteLength === r.data.buffer.byteLength ? r.data : r.data.slice();
+    self.postMessage({ id: d.id, data, tau: r.tau }, [data.buffer]);
+  } catch (err) { self.postMessage({ id: d.id, err: String(err) }); }
+};`;
+      synthWorker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+      synthWorker.onmessage = (e) => { const j = wJobs.get(e.data.id); if (j) { wJobs.delete(e.data.id); j(e.data.err ? null : e.data); } };
+      synthWorker.onerror = () => { synthWorker = false; for (const [id, j] of wJobs) { wJobs.delete(id); j(null); } };
+    } catch (e) { synthWorker = false; }
+    return synthWorker;
+  }
+
   function createEngine() {
     let ctx = null, graph = null, irs = null;
     let inst = INSTRUMENTS[0];
@@ -1351,6 +1382,34 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       while (ctx.currentTime === t0 && performance.now() - w0 < 600) await new Promise((r) => setTimeout(r, 20));
       return ctx.state === "running";
     }
+    /* 作り置きの音を、ワーカーで作る（画面を止めない）。同じ音を頼んでいる最中なら、その結果を待つ */
+    const inflight = new Map();
+    function bufferAsync(m, variant, sr) {
+      if (inst.key !== "musicbox") variant = 0;
+      const k = synthKey();
+      if (k !== genKey) { cache = new Map(); genKey = k; }
+      const ck = m + ":" + variant + ":" + sr;
+      const have = cache.get(ck); if (have) return Promise.resolve(have);
+      const fk = k + "#" + ck; if (inflight.has(fk)) return inflight.get(fk);
+      const w = getWorker();
+      if (!w) return Promise.resolve(bufferFor(m, variant, sr));
+      const pr = new Promise((resolve) => {
+        const id = ++wSeq;
+        wJobs.set(id, (d) => {
+          inflight.delete(fk);
+          if (synthKey() !== k) { resolve(null); return; } // 作っているあいだに音色が変わった
+          if (!d) { resolve(bufferFor(m, variant, sr)); return; }
+          const ab = new AudioBuffer({ length: d.data.length, sampleRate: sr, numberOfChannels: 1 });
+          ab.copyToChannel(d.data, 0);
+          const e = { buf: ab, tau: d.tau };
+          if (k !== genKey) { cache = new Map(); genKey = k; }
+          cache.set(ck, e); resolve(e);
+        });
+        w.postMessage({ id, key: inst.key, m, P: { ...P }, sr, v: variant });
+      });
+      inflight.set(fk, pr);
+      return pr;
+    }
     function bufferFor(m, variant, sr) {
       if (inst.key !== "musicbox") variant = 0;
       const k = synthKey();
@@ -1395,12 +1454,16 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       ensure();
       const sr = ctx.sampleRate;
       const list = [...new Set(pitches)];
-      let i = 0, t = performance.now();
-      for (const m of list) {
-        if (pause && pause()) return; // さわっているあいだはやめる（あとで続きから）
-        bufferFor(m, 0, sr); bufferFor(m, 1, sr);
-        i++;
-        if (performance.now() - t > 12) { onProgress && onProgress(i / list.length); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+      let done = 0;
+      /* ワーカーで作る（画面は止まらない）。音色が途中で変わったら、もう一度だけ作り直す */
+      for (let round = 0; round < 2; round++) {
+        const k = synthKey();
+        await Promise.all(list.map(async (m) => {
+          await bufferAsync(m, 0, sr); if (inst.key === "musicbox") await bufferAsync(m, 1, sr);
+          done++; onProgress && onProgress(Math.min(1, done / list.length));
+        }));
+        if (synthKey() === k) break;
+        done = 0;
       }
     }
 
@@ -1522,9 +1585,15 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       if (!play || !ctx) return null;
       return play.fromSec + (clockNow() - play.startCtx);
     }
+    /* たたいた音を鳴らす。まだ作っていない音は、ワーカーで作ってから鳴らす（0.6秒より遅れたら鳴らさない） */
     function preview(m, vel) {
       ensure();
-      voiceOn(ctx, graph.input, voices, m, ctx.currentTime + 0.005, vel || 0.8, inst.hold ? 0.6 : 0, Math.random);
+      const sr = ctx.sampleRate;
+      const ready = cache.get(m + ":0:" + sr) && genKey === synthKey() && (inst.key !== "musicbox" || cache.get(m + ":1:" + sr));
+      const go = () => voiceOn(ctx, graph.input, voices, m, ctx.currentTime + 0.005, vel || 0.8, inst.hold ? 0.6 : 0, Math.random);
+      if (ready || !getWorker()) { go(); return; }
+      const t0 = performance.now();
+      Promise.all([bufferAsync(m, 0, sr), inst.key === "musicbox" ? bufferAsync(m, 1, sr) : null]).then((r) => { if (r[0] && performance.now() - t0 < 600) go(); });
     }
 
     function setInstrument(key) {
@@ -1557,15 +1626,17 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
       const lastT = notes.length ? notes[notes.length - 1].t : 0;
       startMech(oc, g.input, 0, Math.min(totalSec - 0.5, 0.1 + lastT + 1.2));
       const buf = await oc.startRendering();
+      /* 書き出し用（44.1kHz）に作った音は、もう使わないので手放す（メモリをあける） */
+      if (!ctx || ctx.sampleRate !== sr) for (const key of [...cache.keys()]) if (key.endsWith(":" + sr)) cache.delete(key);
       return buf;
     }
     async function prepareSr(pitches, sr, onProgress) {
       const list = [...new Set(pitches)];
-      let i = 0, t = performance.now();
-      for (const m of list) {
-        bufferFor(m, 0, sr); bufferFor(m, 1, sr); i++;
-        if (performance.now() - t > 30) { onProgress && onProgress((i / list.length) * 0.5); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
-      }
+      let done = 0;
+      await Promise.all(list.map(async (m) => {
+        await bufferAsync(m, 0, sr); if (inst.key === "musicbox") await bufferAsync(m, 1, sr);
+        done++; onProgress && onProgress((done / list.length) * 0.5);
+      }));
     }
 
     return {
@@ -2860,7 +2931,7 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     const playSec = Math.min(audioBuf.duration, offset + paintEnd + 0.15);
     const totalSec = lead + playSec;
     paint(c, -lead);
-    const poster = (() => { try { paint(c, 0); const u = cv.toDataURL("image/jpeg", 0.8); paint(c, -lead); return u; } catch (e) { return ""; } })();
+    const poster = (() => { try { paint(c, 0); const sm = document.createElement("canvas"); sm.width = 640; sm.height = 360; sm.getContext("2d").drawImage(cv, 0, 0, 640, 360); const u = sm.toDataURL("image/jpeg", 0.8); paint(c, -lead); return u; } catch (e) { return ""; } })(); // 最初の絵（小さめに作って軽く）
     rec.start(1000);
     push();
     const g = ac.createGain();
@@ -2911,6 +2982,8 @@ input[type=range].slider::-webkit-slider-thumb { width: 24px; height: 24px; marg
     await new Promise((r) => setTimeout(r, 200));
     rec.stop();
     await done;
+    /* 録画の流れ（映像・音）を止めて、端末の録画のしくみを手放す */
+    for (const t of stream.getTracks()) try { t.stop(); } catch (e) { /* noop */ }
     try { ac.close(); } catch (e) { /* noop */ }
     if (signal && signal.aborted) return null;
     return { blob: new Blob(chunks, { type: mp.mime.split(";")[0] }), ext: mp.ext, dur: totalSec, poster };
